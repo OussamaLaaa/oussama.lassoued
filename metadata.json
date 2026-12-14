@@ -1,0 +1,6 @@
+{
+  "name": "Lilac Arbor",
+  "description": "Wine and wisteria on the hill. Open for long summer nights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

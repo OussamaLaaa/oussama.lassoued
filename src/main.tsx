@@ -1,0 +1,21 @@
+import '@fontsource/kanit/300.css';
+import '@fontsource/kanit/400.css';
+import '@fontsource/kanit/500.css';
+import '@fontsource/kanit/600.css';
+import '@fontsource/kanit/700.css';
+import '@fontsource/kanit/800.css';
+import '@fontsource/kanit/900.css';
+import '@fontsource/sometype-mono/400.css';
+import '@fontsource/sometype-mono/500.css';
+import '@fontsource/sometype-mono/600.css';
+import '@fontsource/sometype-mono/700.css';
+import '@fontsource-variable/oswald';
+import '@fontsource-variable/newsreader';
+import '@fontsource/newsreader/400-italic.css';
+import '@fontsource/dm-mono/400.css';
+import '@fontsource/dm-mono/500.css';
+import { createRoot } from 'react-dom/client';
+import App from './App.tsx';
+import './index.css';
+
+createRoot(document.getElementById('root')!).render(<App />);
