@@ -229,7 +229,8 @@ export function NovaRobot({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const pixelRatioLimit = window.innerWidth < 900 ? 1.25 : 1.5;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioLimit));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setClearColor(0x000000, 0);
@@ -250,7 +251,7 @@ export function NovaRobot({
     const keyLight = new THREE.DirectionalLight(0xfff3e6, 1.7);
     keyLight.position.set(-3, 5, 4);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.mapSize.set(512, 512);
     keyLight.shadow.radius = 6;
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
@@ -422,9 +423,8 @@ export function NovaRobot({
     const eyeWorld = new THREE.Vector3();
     const screenCenterWorld = new THREE.Vector3();
     const cameraTarget = new THREE.Vector3();
-    const heroSection = host.parentElement;
     const eyeBloom =
-      heroSection?.querySelector<HTMLElement>('.hero-eye-bloom') ?? null;
+      host.parentElement?.querySelector<HTMLElement>('.hero-eye-bloom') ?? null;
 
     const skull = makeRoundedBox(1.5, 1.42, 1.3, 0.2, shellMaterial);
     skull.position.y = 0.78;
@@ -640,10 +640,17 @@ export function NovaRobot({
     let previousTime = 0;
     let smoothProgress = 0;
     let inView = true;
+    let shadowDetailEnabled = true;
+    let hostWidth = 1;
+    let hostHeight = 1;
 
     const resize = () => {
       const width = Math.max(1, host.clientWidth);
       const height = Math.max(1, host.clientHeight);
+      hostWidth = width;
+      hostHeight = height;
+      const ratioLimit = window.innerWidth < 900 ? 1.25 : 1.5;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratioLimit));
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
@@ -676,6 +683,7 @@ export function NovaRobot({
 
     let blinkStartedAt = 0;
     let experienceBlend = 0;
+    let lastBloomAmount = 0;
     const renderFrame = (now: number) => {
       if (!active || !inView) return;
       const dt = previousTime
@@ -695,6 +703,14 @@ export function NovaRobot({
         smoothProgress += (progressTarget - smoothProgress) * damping;
       }
       const progress = smoothProgress;
+      if (progress >= 0.22 && shadowDetailEnabled) {
+        renderer.shadowMap.enabled = false;
+        shadowDetailEnabled = false;
+      } else if (progress < 0.18 && !shadowDetailEnabled) {
+        renderer.shadowMap.enabled = true;
+        shadowDetailEnabled = true;
+      }
+
       const startedTarget = startedRef.current ? 1 : 0;
       experienceBlend += (startedTarget - experienceBlend) * damping;
       const pose = poseAt(progress, experienceBlend);
@@ -793,24 +809,41 @@ export function NovaRobot({
       camera.updateMatrixWorld();
       projectedEyeAnchor.copy(eyeWorld).project(camera);
       const eyeX =
-        (projectedEyeAnchor.x * 0.5 + 0.5) * host.clientWidth;
+        (projectedEyeAnchor.x * 0.5 + 0.5) * hostWidth;
       const eyeY =
-        (-projectedEyeAnchor.y * 0.5 + 0.5) * host.clientHeight;
-      if (heroSection) {
-        heroSection.style.setProperty('--hero-eye-x', `${eyeX.toFixed(1)}px`);
-        heroSection.style.setProperty('--hero-eye-y', `${eyeY.toFixed(1)}px`);
-      }
-      if (eyeBloom) {
+        (-projectedEyeAnchor.y * 0.5 + 0.5) * hostHeight;
+      if (eyeBloom && (bloomAmount > 0 || lastBloomAmount > 0)) {
         eyeBloom.style.opacity = String(bloomAmount);
         eyeBloom.style.clipPath =
           `circle(${(bloomAmount * 160).toFixed(1)}% at ${eyeX.toFixed(1)}px ${eyeY.toFixed(1)}px)`;
       }
+      lastBloomAmount = bloomAmount;
 
       renderer.render(scene, camera);
+      if (progress >= 0.999 && !cinematicTransitionRef.current) {
+        rafId = 0;
+        return;
+      }
+      rafId = window.requestAnimationFrame(renderFrame);
+    };
+
+    const wakeForScroll = () => {
+      if (!active || !inView || rafId) return;
+      const heroStage = host.closest<HTMLElement>('#hero-stage');
+      if (!heroStage) return;
+      const scrollable = Math.max(1, heroStage.offsetHeight - window.innerHeight);
+      const stageProgress = THREE.MathUtils.clamp(
+        -heroStage.getBoundingClientRect().top / scrollable,
+        0,
+        1
+      );
+      if (stageProgress >= 0.999 && !cinematicTransitionRef.current) return;
+      previousTime = 0;
       rafId = window.requestAnimationFrame(renderFrame);
     };
 
     rafId = window.requestAnimationFrame(renderFrame);
+    window.addEventListener('scroll', wakeForScroll, { passive: true });
 
     return () => {
       active = false;
@@ -819,6 +852,7 @@ export function NovaRobot({
       resizeObserver.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('scroll', wakeForScroll);
       environmentTarget.dispose();
       disposeTree(scene);
       disposeTree(roomEnvironment);

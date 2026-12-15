@@ -634,5 +634,5 @@ export function LisaWelcome({
   );
 }
 
-const typingIntervalMs = 8;
-const typingBatchSize = 3;
+const typingIntervalMs = 16;
+const typingBatchSize = 6;

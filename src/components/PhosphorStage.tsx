@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   computeManifestoFontSizePx,
   computeManifestoStageState,
@@ -173,19 +173,42 @@ export function PhosphorStage({
   onFlashRef.current = onFlashSurfaceChange;
   const lastFlashActiveRef = useRef(false);
 
-  const revealElsRef = useRef<HTMLElement[]>([]);
-  revealElsRef.current = [];
-  const registerReveal = (el: HTMLElement | null) => {
-    if (el && !revealElsRef.current.includes(el)) {
-      revealElsRef.current.push(el);
+  const revealElsRef = useRef(new Set<HTMLElement>());
+  const revealObserverRef = useRef<IntersectionObserver | null>(null);
+  const registerReveal = useCallback((el: HTMLElement | null) => {
+    if (!el || revealElsRef.current.has(el)) return;
+    revealElsRef.current.add(el);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.classList.add('is-revealed');
+      return;
     }
-  };
+    revealObserverRef.current?.observe(el);
+  }, []);
 
   useEffect(() => {
     let rafId = 0;
+    let trackWidth = 0;
+    let measureTrack = true;
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
+    const revealObserver = prefersReducedMotion
+      ? null
+      : new IntersectionObserver(
+          (entries, observer) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.classList.add('is-revealed');
+              observer.unobserve(entry.target);
+            }
+          },
+          { rootMargin: '0px -14% 0px 0px', threshold: 0 }
+        );
+    revealObserverRef.current = revealObserver;
+    revealElsRef.current.forEach((element) => {
+      if (prefersReducedMotion) element.classList.add('is-revealed');
+      else revealObserver?.observe(element);
+    });
 
     const update = () => {
       rafId = 0;
@@ -198,7 +221,11 @@ export function PhosphorStage({
       const vh = Math.max(1, window.innerHeight);
       const isMobile = isTidewellMobile(vw, vh);
       const mfs = computeManifestoFontSizePx(vw, vh);
-      sticky.style.setProperty('--mfs', `${mfs.toFixed(2)}px`);
+      const mfsValue = `${mfs.toFixed(2)}px`;
+      if (sticky.style.getPropertyValue('--mfs') !== mfsValue) {
+        sticky.style.setProperty('--mfs', mfsValue);
+        measureTrack = true;
+      }
 
       const rect = stageWrap.getBoundingClientRect();
       const scrollable = Math.max(1, stageWrap.offsetHeight - vh);
@@ -232,42 +259,32 @@ export function PhosphorStage({
             : 'translate3d(0, 0, 0)';
       }
 
-      const trackWidth = track.scrollWidth;
+      if (measureTrack) {
+        trackWidth = track.scrollWidth;
+        measureTrack = false;
+      }
       const tx = computeManifestoTrackX(state.trackProgress, vw, trackWidth, isMobile);
       track.style.transform = `translate3d(${tx.toFixed(1)}px, -50%, 0)`;
-
-      // Per-item threshold reveal as words/stickers enter the viewport horizontally
-      const thresholdX = vw * (isMobile ? 0.92 : 0.86);
-      const sectionNearViewport = rect.top <= vh * 0.2 && rect.bottom >= 0;
-
-      if (prefersReducedMotion) {
-        for (const el of revealElsRef.current) {
-          el.classList.add('is-revealed');
-        }
-      } else if (sectionNearViewport && state.active) {
-        for (const el of revealElsRef.current) {
-          if (el.classList.contains('is-revealed')) continue;
-          const r = el.getBoundingClientRect();
-          if (r.left < thresholdX) {
-            el.classList.add('is-revealed');
-          }
-        }
-      }
     };
 
-    const schedule = () => {
+    const schedule = (remeasure = false) => {
+      measureTrack ||= remeasure;
       if (rafId) return;
       rafId = window.requestAnimationFrame(update);
     };
+    const onScroll = () => schedule();
+    const onResize = () => schedule(true);
 
     update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      revealObserver?.disconnect();
+      revealObserverRef.current = null;
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 

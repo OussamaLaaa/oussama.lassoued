@@ -134,7 +134,7 @@
 
 .manifesto-word.is-revealed .manifesto-char {
   animation: manifestoCharDrop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: calc(var(--char-idx, 0) * 35ms);
+  animation-delay: calc(var(--char-idx, 0) * 14ms);
 }
 
 @keyframes manifestoCharDrop {
