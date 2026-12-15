@@ -1472,4 +1472,541 @@
     0 12px 30px rgba(0, 0, 0, 0.28);
 }
 
+.lisa-welcome {
+  position: absolute;
+  inset: 0;
+  color: #171716;
+  font-family: 'Manrope', 'Kanit', sans-serif;
+  pointer-events: none;
+}
+
+.lisa-start {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  cursor: none;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lisa-start__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  transform: translate3d(24px, 82px, 0);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(24, 24, 23, 0.88);
+  color: #f7f5f0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+  transition: opacity 160ms ease;
+}
+
+.lisa-start__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 9px currentColor;
+}
+
+.lisa-action:focus-visible,
+.lisa-controls button:focus-visible,
+.lisa-back:focus-visible,
+.lisa-scroll-hint:focus-visible,
+.lisa-project-form button:focus-visible,
+.lisa-project-form input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.lisa-start:focus-visible {
+  outline: none;
+}
+
+.lisa-start:focus-visible .lisa-start__label {
+  opacity: 1;
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.lisa-copy {
+  position: absolute;
+  top: 50%;
+  left: clamp(28px, 3vw, 56px);
+  width: min(34vw, 520px);
+  transform: translateY(-44%);
+  pointer-events: auto;
+}
+
+.lisa-copy__previous {
+  max-width: 22ch;
+  margin-bottom: 8px;
+  color: rgba(20, 20, 19, 0.5);
+  filter: blur(3px);
+  font-size: clamp(15px, 1.35vw, 22px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  opacity: 0.52;
+  animation: lisa-archive-in 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes lisa-archive-in {
+  from {
+    filter: blur(0);
+    opacity: 0.92;
+    transform: translateY(0.45em);
+  }
+  to {
+    filter: blur(3px);
+    opacity: 0.52;
+    transform: translateY(0);
+  }
+}
+
+.lisa-copy__active {
+  min-height: 2.4em;
+  max-width: 25ch;
+  font-size: clamp(22px, 1.8vw, 32px);
+  font-weight: 450;
+  letter-spacing: -0.055em;
+  line-height: 1.16;
+  text-wrap: pretty;
+}
+
+.lisa-caret {
+  display: inline-block;
+  width: 0.19em;
+  height: 0.78em;
+  margin-inline-start: 0.1em;
+  transform: translateY(0.045em);
+  background: #111110;
+  animation: lisa-caret-blink 850ms steps(2, jump-none) infinite;
+}
+
+@keyframes lisa-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.lisa-actions {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  max-width: 470px;
+  justify-content: start;
+  gap: 6px;
+  margin-top: 18px;
+  animation: lisa-actions-in 550ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes lisa-actions-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lisa-action {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 12px rgba(25, 24, 22, 0.06);
+  color: #171716;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  transition:
+    transform 180ms ease,
+    background 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.lisa-action svg {
+  width: 14px;
+  height: 14px;
+}
+
+.lisa-action:hover {
+  transform: translateY(-2px);
+  background: #171716;
+  box-shadow: 0 8px 18px rgba(25, 24, 22, 0.14);
+  color: white;
+}
+
+.lisa-action:active,
+.lisa-project-form button:active,
+.lisa-controls button:active,
+.lisa-back:active {
+  transform: scale(0.97);
+}
+
+.lisa-action--primary {
+  background: #171716;
+  color: white;
+}
+
+.lisa-action--primary:hover {
+  background: #33322f;
+}
+
+.lisa-action--outline {
+  border-color: rgba(255, 255, 255, 0.48);
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: none;
+}
+
+.lisa-action__soon {
+  color: inherit;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  opacity: 0.6;
+  text-transform: uppercase;
+}
+
+.lisa-project-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  max-width: 540px;
+  column-gap: 14px;
+  margin-top: 40px;
+  border-bottom: 1px solid rgba(23, 23, 22, 0.82);
+}
+
+.lisa-project-form input {
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #171716;
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+
+.lisa-project-form input::placeholder {
+  color: rgba(23, 23, 22, 0.58);
+  opacity: 1;
+}
+
+.lisa-project-form input:focus-visible {
+  outline-offset: -2px;
+}
+
+.lisa-project-form button {
+  display: grid;
+  width: 58px;
+  height: 38px;
+  place-items: center;
+  margin-bottom: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #171716;
+  cursor: pointer;
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.lisa-project-form button:hover {
+  transform: translateY(-1px);
+  background: #fff;
+}
+
+.lisa-project-form button svg {
+  width: 17px;
+  height: 17px;
+}
+
+.lisa-project-form__error {
+  grid-column: 1 / -1;
+  padding: 0 0 8px;
+  color: #8b2e27;
+  font-size: 12px;
+}
+
+.lisa-visualizer {
+  position: absolute;
+  top: var(--lisa-voice-y, 51vh);
+  left: var(--lisa-voice-x, 63vw);
+  z-index: 3;
+  display: flex;
+  width: 48px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.lisa-visualizer span {
+  display: block;
+  width: 2px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  animation: lisa-voice-wave 620ms ease-in-out infinite alternate;
+  animation-delay: calc(var(--bar-index, 0) * 70ms);
+}
+
+@keyframes lisa-voice-wave {
+  to {
+    height: 19px;
+    opacity: 0.62;
+  }
+}
+
+.lisa-controls {
+  position: absolute;
+  right: clamp(18px, 3.2vw, 46px);
+  bottom: clamp(30px, 5.2vh, 58px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #090909;
+  pointer-events: auto;
+}
+
+.lisa-controls button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.lisa-controls button:hover {
+  transform: scale(0.94);
+}
+
+.lisa-controls button.is-selected,
+.lisa-controls button[aria-pressed='true'] {
+  background: #fff;
+  color: #090909;
+}
+
+.lisa-controls svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+
+.lisa-back {
+  position: absolute;
+  bottom: clamp(30px, 5.2vh, 58px);
+  left: clamp(18px, 3.2vw, 46px);
+  z-index: 3;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #090909;
+  color: white;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.lisa-back:hover {
+  transform: translateX(-2px);
+  background: #292927;
+}
+
+.lisa-back svg {
+  width: 20px;
+  height: 20px;
+}
+
+.lisa-welcome[dir='rtl'] .lisa-back svg {
+  transform: scaleX(-1);
+}
+
+.lisa-scroll-hint {
+  position: absolute;
+  bottom: 36px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  border: 0;
+  background: transparent;
+  color: rgba(23, 23, 22, 0.72);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  pointer-events: auto;
+}
+
+.lisa-scroll-hint svg {
+  width: 14px;
+  height: 14px;
+  animation: lisa-scroll-bob 1.5s ease-in-out infinite;
+}
+
+@keyframes lisa-scroll-bob {
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@media (max-width: 767px) {
+  .lisa-start {
+    cursor: pointer;
+  }
+
+  .lisa-start__label {
+    top: auto;
+    left: 50%;
+    bottom: 116px;
+    transform: translateX(-50%);
+    opacity: 1 !important;
+  }
+
+  .lisa-copy {
+    top: 28%;
+    right: 7vw;
+    left: 7vw;
+    width: auto;
+    max-width: 560px;
+    transform: none;
+  }
+
+  .lisa-copy__previous {
+    font-size: clamp(15px, 4vw, 20px);
+  }
+
+  .lisa-copy__active {
+    max-width: 17ch;
+    font-size: clamp(22px, 6.4vw, 32px);
+  }
+
+  .lisa-actions {
+    gap: 6px;
+    margin-top: 18px;
+  }
+
+  .lisa-action {
+    min-height: 33px;
+    padding: 7px 13px;
+    font-size: 11px;
+  }
+
+  .lisa-project-form {
+    margin-top: 26px;
+  }
+
+  .lisa-project-form input {
+    height: 46px;
+    font-size: 14px;
+  }
+
+  .lisa-visualizer {
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+
+  .lisa-controls {
+    right: 18px;
+    bottom: 22px;
+  }
+
+  .lisa-controls button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .lisa-back {
+    bottom: 24px;
+    left: 18px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .lisa-scroll-hint {
+    bottom: 32px;
+    font-size: 9px;
+  }
+}
+
+@media (max-height: 640px) and (min-width: 768px) {
+  .lisa-copy {
+    top: 48%;
+    width: min(45vw, 520px);
+  }
+
+  .lisa-copy__active {
+    font-size: clamp(22px, 2.2vw, 30px);
+  }
+
+  .lisa-actions {
+    margin-top: 15px;
+  }
+
+  .lisa-project-form {
+    margin-top: 24px;
+  }
+
+  .lisa-action {
+    min-height: 32px;
+    padding: 6px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lisa-start *,
+  .lisa-actions,
+  .lisa-copy__previous,
+  .lisa-caret,
+  .lisa-scroll-hint svg {
+    animation: none !important;
+    transition-duration: 0ms !important;
+  }
+}
+
 

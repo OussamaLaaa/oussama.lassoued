@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
-import { ContactModal } from './components/ContactModal';
+import { ContactModal, type ContactPrefill } from './components/ContactModal';
 import { HeroSection } from './components/HeroSection';
 import { PhosphorStage } from './components/PhosphorStage';
 import { SiteNavbar } from './components/SiteNavbar';
@@ -18,6 +18,7 @@ import {
   resolveNavbarSurfaceTone,
   type NavSectionHref,
 } from './utils/navbarTone';
+import { smoothScrollToY } from './utils/scrollNav';
 
 export default function App() {
   const [locale] = useState(() =>
@@ -27,7 +28,8 @@ export default function App() {
   );
   const [contactOpen, setContactOpen] = useState(false);
   const [contactTopic, setContactTopic] = useState('');
-  const [heroWhiteBloom, setHeroWhiteBloom] = useState(false);
+  const [contactPrefill, setContactPrefill] = useState<ContactPrefill>();
+  const [heroSurfaceActive, setHeroSurfaceActive] = useState(true);
   const [phosphorBrightFlash, setPhosphorBrightFlash] = useState(false);
   const [activeNavHref, setActiveNavHref] = useState<NavSectionHref>('#top');
   const [satinadeSurface, setSatinadeSurface] = useState({
@@ -84,8 +86,9 @@ export default function App() {
     };
   }, []);
 
-  const openContact = useCallback((topic = '') => {
+  const openContact = useCallback((topic = '', prefill?: ContactPrefill) => {
     setContactTopic(topic);
+    setContactPrefill(prefill);
     setContactOpen(true);
   }, []);
 
@@ -102,8 +105,25 @@ export default function App() {
     target?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
+  const navigateToProjects = useCallback(() => {
+    const heroStage = document.getElementById('hero-stage');
+    if (!heroStage) {
+      handleNavigate('#world-portal');
+      return;
+    }
+
+    const stageTop = window.scrollY + heroStage.getBoundingClientRect().top;
+    const stageEnd = stageTop + Math.max(0, heroStage.offsetHeight - window.innerHeight);
+    smoothScrollToY(stageEnd, {
+      durationMs: 2400,
+      onComplete: () => {
+        window.setTimeout(() => handleNavigate('#world-portal'), 550);
+      },
+    });
+  }, [handleNavigate]);
+
   const navbarTone = resolveNavbarSurfaceTone({
-    heroWhiteBloom,
+    heroWhiteBloom: heroSurfaceActive,
     phosphorBrightFlash,
     satinadeLightActive: satinadeSurface.lightSurface,
   });
@@ -121,8 +141,10 @@ export default function App() {
 
       <HeroSection
         locale={locale}
-        onSeeWork={() => handleNavigate('#world-portal')}
-        onWhiteBloomChange={setHeroWhiteBloom}
+        onNavigate={handleNavigate}
+        onSeeProjects={navigateToProjects}
+        onOpenContact={openContact}
+        onHeroSurfaceChange={setHeroSurfaceActive}
       />
 
       <PhosphorStage
@@ -144,6 +166,7 @@ export default function App() {
         open={contactOpen}
         locale={locale}
         initialTopic={contactTopic}
+        initialDetails={contactPrefill}
         onClose={() => setContactOpen(false)}
       />
     </main>

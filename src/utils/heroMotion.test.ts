@@ -80,12 +80,12 @@ test('findBracketingFrames brackets available decoded indices for smooth alpha b
   assert.deepEqual(exact, { lowIndex: 24, highIndex: 24, blendAlpha: 0 });
 });
 
-test('computeBottomCenteredHeroLayout centers large TV-head centerpiece with accurate eye projection', () => {
+test('computeBottomCenteredHeroLayout anchors desktop TV-head at right and keeps mobile centered', () => {
   const desktop = computeBottomCenteredHeroLayout(1440, 900, 1280, 724, HERO_CENTER_POSE_EYE_POINT);
-  assert.ok(Math.abs(desktop.subjectDest.x + desktop.subjectDest.w / 2 - 720) < 0.01);
+  assert.ok(Math.abs(desktop.subjectDest.x + desktop.subjectDest.w / 2 - 1440 * 0.68) < 0.01);
   assert.ok(Math.abs(desktop.subjectDest.y + desktop.subjectDest.h - 900) < 0.01);
   assert.ok(desktop.subjectDest.h >= 900 * 0.85 && desktop.subjectDest.h <= 900 * 0.96);
-  assert.ok(desktop.eyeViewportPt.x > 740 && desktop.eyeViewportPt.x < 840);
+  assert.ok(desktop.eyeViewportPt.x > 970 && desktop.eyeViewportPt.x < 1080);
   assert.ok(desktop.eyeViewportPt.y > desktop.subjectDest.y && desktop.eyeViewportPt.y < 520);
 
   const mobile = computeBottomCenteredHeroLayout(390, 844, 1280, 724, HERO_CENTER_POSE_EYE_POINT);

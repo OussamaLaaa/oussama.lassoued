@@ -48,7 +48,7 @@ export function smoothScrollToY(
 
   const distance = Math.abs(clampedTarget - startY);
   const durationMs =
-    options?.durationMs ?? Math.max(420, Math.min(760, Math.round(distance * 0.22)));
+    options?.durationMs ?? Math.max(360, Math.min(620, Math.round(distance * 0.18)));
 
   let rafId = 0;
   let startTime = 0;

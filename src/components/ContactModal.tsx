@@ -7,10 +7,17 @@ import {
   type Locale,
 } from '../utils/i18n';
 
+export interface ContactPrefill {
+  name?: string;
+  email?: string;
+  message?: string;
+}
+
 interface ContactModalProps {
   open: boolean;
   locale: Locale;
   initialTopic?: string;
+  initialDetails?: ContactPrefill;
   onClose: () => void;
 }
 
@@ -18,6 +25,7 @@ export function ContactModal({
   open,
   locale,
   initialTopic = '',
+  initialDetails,
   onClose,
 }: ContactModalProps) {
   const t = TRANSLATIONS[locale].contact;
@@ -38,15 +46,18 @@ export function ContactModal({
     if (!open) return;
     setSubmitted(false);
     setError('');
-    if (initialTopic) {
-      setMessage(`${t.topicPrefix} ${initialTopic}.`);
-    }
+    setName(initialDetails?.name ?? '');
+    setEmail(initialDetails?.email ?? '');
+    setMessage(
+      initialDetails?.message ??
+        (initialTopic ? `${t.topicPrefix} ${initialTopic}.` : '')
+    );
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, initialTopic, onClose, t.topicPrefix]);
+  }, [open, initialDetails, initialTopic, onClose, t.topicPrefix]);
 
   if (!open) return null;
 

@@ -252,14 +252,14 @@ export interface BottomCenteredHeroLayout {
   bgDest: CanvasRect;
   /** Symmetric crop framing the TV-head figure + blazer */
   subjectSrc: SourceCropRect;
-  /** Smaller, horizontally centered, bottom-aligned placement in viewport CSS coords */
+  /** Bottom-aligned placement in viewport CSS coords, offset right on desktop */
   subjectDest: CanvasRect;
   /** Viewport CSS coordinates of the glowing right eye inside subjectDest */
   eyeViewportPt: { x: number; y: number };
 }
 
 /**
- * Normalized crop capturing the TV-head character centered horizontally
+ * Normalized crop capturing the TV-head character
  * on x = 0.684 while preserving generous left/top/right plaster margins
  * for seamless feathered blending against the full studio wall.
  */
@@ -313,7 +313,8 @@ export function computeBottomCenteredHeroLayout(
     destH = destW / subjectAspect;
   }
 
-  const destX = (vw - destW) / 2;
+  const subjectCenterX = isCompactViewport ? vw / 2 : vw * 0.68;
+  const destX = subjectCenterX - destW / 2;
   const destY = vh - destH;
 
   const subjectDest: CanvasRect = { x: destX, y: destY, w: destW, h: destH };
