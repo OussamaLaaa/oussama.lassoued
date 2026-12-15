@@ -327,7 +327,7 @@ export function LisaWelcome({
     }
 
     const typeNextCharacter = () => {
-      index += 1;
+      index = Math.min(index + typingBatchSize, characters.length);
       setTypedChars(index);
       if (index >= characters.length) {
         setTypingDone(true);
@@ -634,4 +634,5 @@ export function LisaWelcome({
   );
 }
 
-const typingIntervalMs = 12;
+const typingIntervalMs = 8;
+const typingBatchSize = 3;

@@ -38,6 +38,7 @@ export function HeroSection({
   const transitionFrameRef = useRef(0);
   const bodyOverflowRef = useRef<string | null>(null);
   const heroSurfaceActiveRef = useRef(false);
+  const eyeTransitionCompletedRef = useRef(false);
   const touchStartYRef = useRef<number | null>(null);
   const skipDialogueRef = useRef<() => void>(() => {});
 
@@ -49,6 +50,7 @@ export function HeroSection({
     }
     robotProgressRef.current = 1;
     cinematicTransitionRef.current = false;
+    eyeTransitionCompletedRef.current = true;
     if (bodyOverflowRef.current !== null) {
       document.body.style.overflow = bodyOverflowRef.current;
       bodyOverflowRef.current = null;
@@ -141,6 +143,9 @@ export function HeroSection({
       const stageProgress = clampTime(-stageRect.top / scrollable, 0, 1);
       const heroSurfaceActive =
         stageRect.bottom > 0 && stageRect.top < viewportHeight;
+      if (stageProgress <= 0.001 && !cinematicTransitionRef.current) {
+        eyeTransitionCompletedRef.current = false;
+      }
       if (heroSurfaceActiveRef.current !== heroSurfaceActive) {
         heroSurfaceActiveRef.current = heroSurfaceActive;
         onHeroSurfaceChange?.(heroSurfaceActive);
@@ -173,6 +178,7 @@ export function HeroSection({
     };
 
     const handleWheel = (event: WheelEvent) => {
+      if (eyeTransitionCompletedRef.current) return;
       const stage = stageRef.current;
       if (!stage) return;
       const stageRect = stage.getBoundingClientRect();
@@ -193,6 +199,10 @@ export function HeroSection({
       const currentY = event.touches[0]?.clientY;
       const startY = touchStartYRef.current;
       if (currentY === undefined || startY === null) return;
+      if (eyeTransitionCompletedRef.current) {
+        touchStartYRef.current = currentY;
+        return;
+      }
       const movingDownPage = startY - currentY > 8;
       const stage = stageRef.current;
       const stageRect = stage?.getBoundingClientRect();
