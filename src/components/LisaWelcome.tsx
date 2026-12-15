@@ -17,6 +17,7 @@ interface LisaWelcomeProps {
   onOpenContact: (topic?: string, prefill?: ContactPrefill) => void;
   onExperienceStateChange?: (started: boolean) => void;
   onSpeakingChange?: (speaking: boolean) => void;
+  onSkipCurrentChange?: (handler: () => void) => void;
 }
 
 interface AmbientAudio {
@@ -83,6 +84,7 @@ export function LisaWelcome({
   onOpenContact,
   onExperienceStateChange,
   onSpeakingChange,
+  onSkipCurrentChange,
 }: LisaWelcomeProps) {
   const isArabic = locale === 'ar';
   const lines = isArabic ? ARABIC_LINES : ENGLISH_LINES;
@@ -157,6 +159,50 @@ export function LisaWelcome({
     setReplyId((id) => id + 1);
     setPendingAction(action);
   }, []);
+
+  const skipCurrentBeat = useCallback(() => {
+    if (!started || choicesReady) return;
+
+    stopSpeech();
+    onSpeakingChange?.(false);
+
+    if (reply) {
+      setTypedChars(Array.from(activeText).length);
+      setTypingDone(true);
+      setSpeechDone(true);
+      if (!pendingAction && !projectStep) setChoicesReady(true);
+      return;
+    }
+
+    if (lineIndex < lines.length - 1) {
+      setTypedChars(0);
+      setTypingDone(false);
+      setSpeechDone(false);
+      setLineIndex((index) => Math.min(index + 1, lines.length - 1));
+      return;
+    }
+
+    setTypedChars(Array.from(activeText).length);
+    setTypingDone(true);
+    setSpeechDone(true);
+    setChoicesReady(true);
+  }, [
+    activeText,
+    choicesReady,
+    lineIndex,
+    lines.length,
+    onSpeakingChange,
+    pendingAction,
+    projectStep,
+    reply,
+    started,
+    stopSpeech,
+  ]);
+
+  useEffect(() => {
+    onSkipCurrentChange?.(skipCurrentBeat);
+    return () => onSkipCurrentChange?.(() => {});
+  }, [onSkipCurrentChange, skipCurrentBeat]);
 
   const goBack = () => {
     stopSpeech();
@@ -287,10 +333,10 @@ export function LisaWelcome({
         setTypingDone(true);
         return;
       }
-      timerId = window.setTimeout(typeNextCharacter, thirtyTwoMs);
+      timerId = window.setTimeout(typeNextCharacter, typingIntervalMs);
     };
 
-    timerId = window.setTimeout(typeNextCharacter, thirtyTwoMs);
+    timerId = window.setTimeout(typeNextCharacter, typingIntervalMs);
     return () => window.clearTimeout(timerId);
   }, [activeText, activeTextId, started]);
 
@@ -588,4 +634,4 @@ export function LisaWelcome({
   );
 }
 
-const thirtyTwoMs = 22;
+const typingIntervalMs = 12;

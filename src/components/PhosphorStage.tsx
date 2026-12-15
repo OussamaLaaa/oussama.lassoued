@@ -1,12 +1,10 @@
 import { useEffect, useRef } from 'react';
 import {
-  computeManifestoAutoplayProgress,
   computeManifestoFontSizePx,
   computeManifestoStageState,
   computeManifestoTrackX,
   computeSpriteCropStyle,
   isTidewellMobile,
-  MANIFESTO_AUTOPLAY_DURATION_MS,
   STICKER_CROPS,
   TIDEWELL_STICKER_SHEET_URL,
 } from '../utils/manifestoMath';
@@ -158,15 +156,11 @@ function StickerLabel({
 export interface PhosphorStageProps {
   locale?: Locale;
   onFlashSurfaceChange?: (active: boolean) => void;
-  autoAdvance?: boolean;
-  onAutoAdvanceComplete?: () => void;
 }
 
 export function PhosphorStage({
   locale = 'en',
   onFlashSurfaceChange,
-  autoAdvance = false,
-  onAutoAdvanceComplete,
 }: PhosphorStageProps = {}) {
   const m = TRANSLATIONS[locale].manifesto;
   const mp = m.phrases;
@@ -177,10 +171,7 @@ export function PhosphorStage({
   const trackRef = useRef<HTMLDivElement>(null);
   const onFlashRef = useRef(onFlashSurfaceChange);
   onFlashRef.current = onFlashSurfaceChange;
-  const onAutoAdvanceCompleteRef = useRef(onAutoAdvanceComplete);
-  onAutoAdvanceCompleteRef.current = onAutoAdvanceComplete;
   const lastFlashActiveRef = useRef(false);
-  const autoProgressRef = useRef<number | null>(null);
 
   const revealElsRef = useRef<HTMLElement[]>([]);
   revealElsRef.current = [];
@@ -192,7 +183,6 @@ export function PhosphorStage({
 
   useEffect(() => {
     let rafId = 0;
-    let autoAdvanceRafId = 0;
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
@@ -212,8 +202,7 @@ export function PhosphorStage({
 
       const rect = stageWrap.getBoundingClientRect();
       const scrollable = Math.max(1, stageWrap.offsetHeight - vh);
-      const scrollProgress = clamp(-rect.top / scrollable, 0, 1);
-      const p = autoProgressRef.current ?? scrollProgress;
+      const p = clamp(-rect.top / scrollable, 0, 1);
 
       const state = computeManifestoStageState(p);
       const visible = p < 0.992;
@@ -275,35 +264,12 @@ export function PhosphorStage({
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
 
-    if (autoAdvance) {
-      const duration = prefersReducedMotion ? 0 : MANIFESTO_AUTOPLAY_DURATION_MS;
-      let startTime = 0;
-      const advance = (now: number) => {
-        if (!startTime) startTime = now;
-        const elapsed = duration ? now - startTime : duration;
-        autoProgressRef.current = computeManifestoAutoplayProgress(elapsed, duration);
-        update();
-
-        if (elapsed < duration) {
-          autoAdvanceRafId = window.requestAnimationFrame(advance);
-          return;
-        }
-
-        autoProgressRef.current = null;
-        onAutoAdvanceCompleteRef.current?.();
-      };
-
-      autoAdvanceRafId = window.requestAnimationFrame(advance);
-    }
-
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
-      if (autoAdvanceRafId) window.cancelAnimationFrame(autoAdvanceRafId);
-      autoProgressRef.current = null;
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [autoAdvance]);
+  }, []);
 
   return (
     <section

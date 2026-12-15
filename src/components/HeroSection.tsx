@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { LisaWelcome } from './LisaWelcome';
 import { NovaRobot } from './NovaRobot';
 import type { ContactPrefill } from './ContactModal';
@@ -39,6 +39,22 @@ export function HeroSection({
   const bodyOverflowRef = useRef<string | null>(null);
   const heroSurfaceActiveRef = useRef(false);
   const touchStartYRef = useRef<number | null>(null);
+  const skipDialogueRef = useRef<() => void>(() => {});
+
+  const completeEyeTransition = useCallback(() => {
+    if (!cinematicTransitionRef.current) return;
+    if (transitionFrameRef.current) {
+      window.cancelAnimationFrame(transitionFrameRef.current);
+      transitionFrameRef.current = 0;
+    }
+    robotProgressRef.current = 1;
+    cinematicTransitionRef.current = false;
+    if (bodyOverflowRef.current !== null) {
+      document.body.style.overflow = bodyOverflowRef.current;
+      bodyOverflowRef.current = null;
+    }
+    onSeeProjects();
+  }, [onSeeProjects]);
 
   const startEyeTransition = useCallback(() => {
     if (cinematicTransitionRef.current) return;
@@ -59,24 +75,43 @@ export function HeroSection({
         linear < 0.5
           ? 4 * linear * linear * linear
           : 1 - Math.pow(-2 * linear + 2, 3) / 2;
-      const progress = from + (1 - from) * eased;
-      robotProgressRef.current = progress;
+      robotProgressRef.current = from + (1 - from) * eased;
 
       if (linear < 1) {
         transitionFrameRef.current = window.requestAnimationFrame(animate);
         return;
       }
 
-      cinematicTransitionRef.current = false;
-      if (bodyOverflowRef.current !== null) {
-        document.body.style.overflow = bodyOverflowRef.current;
-        bodyOverflowRef.current = null;
-      }
-      onSeeProjects();
+      completeEyeTransition();
     };
 
     transitionFrameRef.current = window.requestAnimationFrame(animate);
-  }, [onSeeProjects]);
+  }, [completeEyeTransition]);
+
+  const setSkipDialogue = useCallback((handler: () => void) => {
+    skipDialogueRef.current = handler;
+  }, []);
+
+  const handleSceneClick = useCallback(
+    (event: MouseEvent<HTMLElement>) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (
+        target.closest(
+          'button, a, input, textarea, select, [role="button"], [contenteditable="true"]'
+        )
+      ) {
+        return;
+      }
+
+      if (cinematicTransitionRef.current) {
+        completeEyeTransition();
+        return;
+      }
+      if (robotStarted) skipDialogueRef.current();
+    },
+    [completeEyeTransition, robotStarted]
+  );
 
   useEffect(
     () => () => {
@@ -210,6 +245,7 @@ export function HeroSection({
     >
       <section
         aria-label={t.ariaLabel}
+        onClick={handleSceneClick}
         data-scene-theme={sceneTheme}
         className={`hero-scene sticky top-0 h-screen overflow-hidden pointer-events-auto flex flex-col px-5 sm:px-8 md:px-12 pt-[78px] pb-7 sm:pb-8 md:py-0 md:pt-14 ${
           sceneTheme === 'light' ? 'bg-[#fffdf9]' : 'bg-[#aaa9a6]'
@@ -281,6 +317,7 @@ export function HeroSection({
             onOpenContact={onOpenContact}
             onExperienceStateChange={setRobotStarted}
             onSpeakingChange={setRobotSpeaking}
+            onSkipCurrentChange={setSkipDialogue}
           />
         </div>
 

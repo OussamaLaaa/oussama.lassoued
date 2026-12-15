@@ -18,8 +18,6 @@ import {
   resolveNavbarSurfaceTone,
   type NavSectionHref,
 } from './utils/navbarTone';
-import { MANIFESTO_AUTOPLAY_START_PROGRESS } from './utils/manifestoMath';
-import { WILD_LOCK_PROGRESS } from './utils/wildPillMath';
 
 export default function App() {
   const [locale] = useState(() =>
@@ -32,7 +30,6 @@ export default function App() {
   const [contactPrefill, setContactPrefill] = useState<ContactPrefill>();
   const [heroSurfaceActive, setHeroSurfaceActive] = useState(true);
   const [phosphorBrightFlash, setPhosphorBrightFlash] = useState(false);
-  const [autoAdvanceManifesto, setAutoAdvanceManifesto] = useState(false);
   const [activeNavHref, setActiveNavHref] = useState<NavSectionHref>('#top');
   const [satinadeSurface, setSatinadeSurface] = useState({
     lightSurface: false,
@@ -118,34 +115,11 @@ export default function App() {
     const scrollable = Math.max(1, manifestoStage.offsetHeight - viewportHeight);
     const stageTop =
       window.scrollY + manifestoStage.getBoundingClientRect().top;
-    document.body.style.overflow = 'hidden';
     window.scrollTo({
-      top: stageTop + scrollable * MANIFESTO_AUTOPLAY_START_PROGRESS,
+      top: stageTop + scrollable * 0.14,
       behavior: 'auto',
     });
-    setAutoAdvanceManifesto(true);
   }, [handleNavigate]);
-
-  const finishProjectEntrance = useCallback(() => {
-    setAutoAdvanceManifesto(false);
-    const worldStage = document.getElementById('world-portal');
-    if (!worldStage) {
-      document.body.style.overflow = '';
-      return;
-    }
-
-    const viewportHeight = Math.max(1, window.innerHeight);
-    const scrollable = Math.max(1, worldStage.offsetHeight - viewportHeight);
-    const stageTop = window.scrollY + worldStage.getBoundingClientRect().top;
-    window.scrollTo({
-      top: stageTop + scrollable * WILD_LOCK_PROGRESS,
-      behavior: 'auto',
-    });
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.body.style.overflow = '';
-    }
-  }, []);
 
   const navbarTone = resolveNavbarSurfaceTone({
     heroWhiteBloom: heroSurfaceActive,
@@ -176,8 +150,6 @@ export default function App() {
       <PhosphorStage
         locale={locale}
         onFlashSurfaceChange={setPhosphorBrightFlash}
-        autoAdvance={autoAdvanceManifesto}
-        onAutoAdvanceComplete={finishProjectEntrance}
       />
 
       <AboutSection
