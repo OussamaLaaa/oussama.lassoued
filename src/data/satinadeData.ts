@@ -23,6 +23,7 @@ export interface SatinadePrint {
   year: number;
   price: number;
   description: string;
+  href?: string;
 }
 
 const DESCRIPTION_SUFFIX =

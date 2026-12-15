@@ -5,10 +5,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
-import { ContactModal } from './components/ContactModal';
+import { ContactModal, type ContactPrefill } from './components/ContactModal';
 import { HeroSection } from './components/HeroSection';
 import { PhosphorStage } from './components/PhosphorStage';
 import { SiteNavbar } from './components/SiteNavbar';
+import type { AudioControlsHandle } from './utils/audioControls';
 import {
   resolveLocaleFromPathname,
   TRANSLATIONS,
@@ -27,15 +28,18 @@ export default function App() {
   );
   const [contactOpen, setContactOpen] = useState(false);
   const [contactTopic, setContactTopic] = useState('');
-  const [heroWhiteBloom, setHeroWhiteBloom] = useState(false);
+  const [contactPrefill, setContactPrefill] = useState<ContactPrefill>();
+  const [heroSurfaceActive, setHeroSurfaceActive] = useState(true);
   const [phosphorBrightFlash, setPhosphorBrightFlash] = useState(false);
   const [activeNavHref, setActiveNavHref] = useState<NavSectionHref>('#top');
+  const [audioEnabled, setAudioEnabled] = useState(false);
   const [satinadeSurface, setSatinadeSurface] = useState({
     lightSurface: false,
     sheetOpen: false,
   });
 
   const navigationHandleRef = useRef<((href: string) => void) | null>(null);
+  const audioControlsRef = useRef<AudioControlsHandle | null>(null);
 
   // Keep <html lang/dir>, document title, and meta description synchronized with active URL route
   useEffect(() => {
@@ -84,8 +88,9 @@ export default function App() {
     };
   }, []);
 
-  const openContact = useCallback((topic = '') => {
+  const openContact = useCallback((topic = '', prefill?: ContactPrefill) => {
     setContactTopic(topic);
+    setContactPrefill(prefill);
     setContactOpen(true);
   }, []);
 
@@ -102,10 +107,28 @@ export default function App() {
     target?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
+  const navigateToProjects = useCallback(() => {
+    const manifestoStage = document.getElementById('phosphor-statement');
+    if (!manifestoStage) {
+      handleNavigate('#phosphor-statement');
+      return;
+    }
+
+    const viewportHeight = Math.max(1, window.innerHeight);
+    const scrollable = Math.max(1, manifestoStage.offsetHeight - viewportHeight);
+    const stageTop =
+      window.scrollY + manifestoStage.getBoundingClientRect().top;
+    window.scrollTo({
+      top: stageTop + scrollable * 0.14,
+      behavior: 'auto',
+    });
+  }, [handleNavigate]);
+
   const navbarTone = resolveNavbarSurfaceTone({
-    heroWhiteBloom,
+    heroWhiteBloom: heroSurfaceActive,
     phosphorBrightFlash,
     satinadeLightActive: satinadeSurface.lightSurface,
+    paperSurfaceActive: activeNavHref === '#phosphor-statement',
   });
 
   return (
@@ -121,8 +144,12 @@ export default function App() {
 
       <HeroSection
         locale={locale}
-        onSeeWork={() => handleNavigate('#world-portal')}
-        onWhiteBloomChange={setHeroWhiteBloom}
+        onNavigate={handleNavigate}
+        onSeeProjects={navigateToProjects}
+        onOpenContact={openContact}
+        onHeroSurfaceChange={setHeroSurfaceActive}
+        audioControlsRef={audioControlsRef}
+        onAudioEnabledChange={setAudioEnabled}
       />
 
       <PhosphorStage
@@ -131,6 +158,9 @@ export default function App() {
       />
 
       <AboutSection
+        locale={locale}
+        audioEnabled={audioEnabled}
+        audioControlsRef={audioControlsRef}
         onSurfaceStateChange={(next) =>
           setSatinadeSurface({
             lightSurface: next.lightSurface,
@@ -144,6 +174,7 @@ export default function App() {
         open={contactOpen}
         locale={locale}
         initialTopic={contactTopic}
+        initialDetails={contactPrefill}
         onClose={() => setContactOpen(false)}
       />
     </main>

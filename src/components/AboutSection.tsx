@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { clamp } from '../utils/phosphorMath';
 import {
   computeAboutToWildStageState,
@@ -7,8 +7,13 @@ import {
 import { SatinadeGallery, type SatinadeDiveHandle } from './satinade/SatinadeGallery';
 import { WildPillReveal, type WildRevealPhase } from './WildPillReveal';
 import { cancelActiveProgrammaticScroll, smoothScrollToY } from '../utils/scrollNav';
+import type { AudioControlsHandle } from '../utils/audioControls';
+import type { Locale } from '../utils/i18n';
 
 export interface AboutSectionProps {
+  locale: Locale;
+  audioEnabled: boolean;
+  audioControlsRef: MutableRefObject<AudioControlsHandle | null>;
   onSurfaceStateChange?: (state: {
     lightSurface: boolean;
     sheetOpen: boolean;
@@ -18,9 +23,12 @@ export interface AboutSectionProps {
 }
 
 export function AboutSection({
+  locale,
+  audioEnabled,
+  audioControlsRef,
   onSurfaceStateChange,
   navigationHandleRef,
-}: AboutSectionProps = {}) {
+}: AboutSectionProps) {
   const stageRef = useRef<HTMLElement>(null);
   const wildLayerRef = useRef<HTMLDivElement>(null);
   const wildPillRef = useRef<HTMLDivElement>(null);
@@ -327,7 +335,7 @@ export function AboutSection({
         }
       }
 
-      const nextLightSurface = false;
+      const nextLightSurface = state.wildOpacity > 0.01 && !state.satinadeActive;
       if (lightSurfaceRef.current !== nextLightSurface) {
         lightSurfaceRef.current = nextLightSurface;
         onSurfaceRef.current?.({
@@ -370,10 +378,10 @@ export function AboutSection({
       id="world-portal"
       ref={stageRef}
       aria-label="Wild portal and Lanterns Haunted Hall gallery"
-      className="relative z-10 -mt-[100vh] h-[340vh] bg-[#0C0C0C]"
+      className="world-portal-light relative z-10 -mt-[100vh] h-[340vh] bg-[#fffdf9]"
       style={{ overflowX: 'clip' }}
     >
-      <div className="sticky top-0 h-screen overflow-hidden bg-[#0C0C0C]">
+      <div className="sticky top-0 h-screen overflow-hidden bg-[#fffdf9]">
         {/* Layer 1: Pinned WILD split-word pill reveal showing Silk Room preview */}
         <div
           ref={wildLayerRef}
@@ -403,6 +411,9 @@ export function AboutSection({
         <SatinadeGallery
           mounted={satinadeMounted}
           active={satinadeActive}
+          locale={locale}
+          audioEnabled={audioEnabled}
+          audioControlsRef={audioControlsRef}
           diveOpen={satinadeDiveOpen}
           diveHandleRef={satinadeDiveHandleRef}
           onPreviewCapture={(url) => setSatinadePreviewUrl(url)}

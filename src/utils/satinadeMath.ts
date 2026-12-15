@@ -9,9 +9,9 @@ export const ROOM_OUTER_RADIUS = 18;
 export const ROOM_INNER_RADIUS = 12.2;
 export const ROOM_WALL_HEIGHT = 6.2;
 
-// Portrait citrus gouache prints: 1.36m wide by (1.36 * 763 / 567) ~ 1.83m tall
+// Shorter portrait frames keep the paintings prominent without dominating the room.
 export const PRINT_WIDTH = 1.36;
-export const PRINT_HEIGHT = (1.36 * 763) / 567;
+export const PRINT_HEIGHT = (PRINT_WIDTH * 5) / 4;
 export const PRINT_ART_WIDTH = PRINT_WIDTH;
 export const PRINT_ART_HEIGHT = PRINT_HEIGHT;
 export const PRINT_CENTER_Y = 1.95;
