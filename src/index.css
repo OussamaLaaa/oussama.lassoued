@@ -488,10 +488,8 @@
 }
 
 .satinade-root .sat-hint {
-  position: absolute;
-  right: calc(27 * var(--u));
-  bottom: calc(229 * var(--u));
-  text-align: right;
+  position: static;
+  text-align: center;
   font-family: var(--sat-mono);
   font-size: max(11px, calc(10 * var(--u)));
   letter-spacing: 0.12em;
@@ -500,11 +498,21 @@
   pointer-events: none;
 }
 
-.satinade-root .sat-toggle-group {
+.satinade-root .sat-bottom-controls {
   position: absolute;
-  right: calc(29 * var(--u));
-  bottom: calc(174 * var(--u));
+  left: 50%;
+  bottom: max(24px, calc(58 * var(--u)));
   z-index: 26;
+  display: flex;
+  width: max-content;
+  max-width: calc(100vw - 150px);
+  flex-direction: column;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  transform: translateX(-50%);
+}
+
+.satinade-root .sat-toggle-group {
   display: inline-flex;
   align-items: center;
   gap: calc(8 * var(--u));
@@ -1090,13 +1098,15 @@
     height: 20px;
   }
 
+  .satinade-root .sat-bottom-controls {
+    bottom: 26px;
+    max-width: calc(100vw - 142px);
+    gap: 10px;
+  }
+
   .satinade-root .sat-hint {
-    top: 68px;
-    bottom: auto;
-    left: 16px;
-    right: 16px;
-    text-align: left;
-    font-size: 11px;
+    font-size: 10px;
+    line-height: 1.5;
   }
 
   .satinade-root .sat-arrows {
@@ -1112,13 +1122,9 @@
     height: 44px;
   }
 
-  .satinade-root .sat-toggle-group {
-    right: 16px;
-    bottom: 30px;
-  }
-
   .satinade-root .sat-toggle-btn {
-    height: 26px;
+    height: 24px;
+    padding: 0 11px;
   }
 
   .satinade-root .sat-page-wrap {
@@ -1233,21 +1239,12 @@
 
 /* Landscape phones */
 @media (orientation: landscape) and (max-height: 500px) {
-  .satinade-root .sat-hint {
-    display: none;
-  }
-
   .satinade-root .sat-arrows {
     left: auto;
     right: 16px;
     bottom: 18px;
   }
 
-  .satinade-root .sat-toggle-group {
-    top: 60px;
-    right: 16px;
-    bottom: auto;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1396,8 +1393,29 @@
 }
 
 .satinade-root .satinade-audio-controls .lisa-controls {
+  padding: 3px;
   background: #f2ece2;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.24);
+}
+
+.satinade-root .satinade-audio-controls .lisa-controls button {
+  width: 42px;
+  height: 42px;
+}
+
+.satinade-root .satinade-audio-controls .lisa-controls svg {
+  width: 19px;
+  height: 19px;
+}
+
+.satinade-root .satinade-audio-controls .lisa-back {
+  width: 48px;
+  height: 48px;
+}
+
+.satinade-root .satinade-audio-controls .lisa-back svg {
+  width: 22px;
+  height: 22px;
 }
 
 .satinade-root .satinade-audio-controls .lisa-controls button {
@@ -1418,6 +1436,27 @@
 
 .satinade-root .satinade-audio-controls .lisa-back:hover {
   background: #fff;
+}
+
+@media (max-width: 819px),
+  (orientation: portrait) and (max-width: 1100px),
+  (orientation: landscape) and (max-height: 500px) {
+  .satinade-root .satinade-audio-controls .lisa-controls {
+    right: 16px;
+    bottom: 18px;
+  }
+
+  .satinade-root .satinade-audio-controls .lisa-controls button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .satinade-root .satinade-audio-controls .lisa-back {
+    left: 16px;
+    bottom: 18px;
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .lisa-start {

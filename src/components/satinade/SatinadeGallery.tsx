@@ -1593,54 +1593,56 @@ export function SatinadeGallery({
           </button>
         </div>
 
-        <div className="sat-hint">
-          <span className="sat-mask">
-            <span
-              className="sat-rise-target inline-block"
-              style={{ '--sat-idx': 0 } as React.CSSProperties}
-            >
-              Scroll or drag to walk around
+        <div className="sat-bottom-controls">
+          <div className="sat-hint">
+            <span className="sat-mask">
+              <span
+                className="sat-rise-target inline-block"
+                style={{ '--sat-idx': 0 } as React.CSSProperties}
+              >
+                Scroll or drag to walk around
+              </span>
             </span>
-          </span>
-          <span className="sat-mask">
-            <span
-              className="sat-rise-target inline-block"
-              style={{ '--sat-idx': 1 } as React.CSSProperties}
-            >
-              Click or tap a painting to look closer
+            <span className="sat-mask">
+              <span
+                className="sat-rise-target inline-block"
+                style={{ '--sat-idx': 1 } as React.CSSProperties}
+              >
+                Click or tap a painting to look closer
+              </span>
             </span>
-          </span>
-        </div>
+          </div>
 
-        <div className="sat-toggle-group">
-          {bagItems.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="sat-bag-shortcut"
-            >
-              BAG ({bagItems.reduce((sum, item) => sum + item.qty, 0)})
-            </button>
-          )}
-          <div className="sat-toggle" role="tablist" aria-label="View mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!listOpen && !pageOpen}
-              onClick={handleBackToRoom}
-              className={`sat-toggle-btn ${!listOpen ? 'is-active' : ''}`}
-            >
-              GALLERY
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={listOpen}
-              onClick={handleOpenList}
-              className={`sat-toggle-btn ${listOpen ? 'is-active' : ''}`}
-            >
-              LIST
-            </button>
+          <div className="sat-toggle-group">
+            {bagItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="sat-bag-shortcut"
+              >
+                BAG ({bagItems.reduce((sum, item) => sum + item.qty, 0)})
+              </button>
+            )}
+            <div className="sat-toggle" role="tablist" aria-label="View mode">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!listOpen && !pageOpen}
+                onClick={handleBackToRoom}
+                className={`sat-toggle-btn ${!listOpen ? 'is-active' : ''}`}
+              >
+                GALLERY
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={listOpen}
+                onClick={handleOpenList}
+                className={`sat-toggle-btn ${listOpen ? 'is-active' : ''}`}
+              >
+                LIST
+              </button>
+            </div>
           </div>
         </div>
 
