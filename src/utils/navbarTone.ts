@@ -3,15 +3,21 @@ export type NavSectionHref = '#top' | '#phosphor-statement' | '#world-portal';
 
 /**
  * Computes whether the persistent global navbar needs dark ink (#1E1B1A)
- * over bright scenes (CRT white eye bloom, phosphor strobe peak, or The Silk Room gallery)
+ * over bright scenes (CRT white eye bloom, the light manifesto, or The Silk Room gallery)
  * versus crisp white ink (#ffffff) over studio gray and obsidian dark stages.
  */
 export function resolveNavbarSurfaceTone(opts: {
   heroWhiteBloom: boolean;
   phosphorBrightFlash: boolean;
   satinadeLightActive: boolean;
+  paperSurfaceActive?: boolean;
 }): NavbarSurfaceTone {
-  if (opts.satinadeLightActive || opts.heroWhiteBloom || opts.phosphorBrightFlash) {
+  if (
+    opts.satinadeLightActive ||
+    opts.heroWhiteBloom ||
+    opts.phosphorBrightFlash ||
+    opts.paperSurfaceActive
+  ) {
     return 'dark';
   }
   return 'light';

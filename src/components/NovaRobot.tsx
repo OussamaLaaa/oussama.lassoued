@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 interface NovaRobotProps {
   progressRef: MutableRefObject<number>;
+  cinematicTransitionRef: MutableRefObject<boolean>;
   ariaLabel: string;
   started: boolean;
   isSpeaking: boolean;
@@ -29,7 +30,7 @@ const INTRO_POSE: Pose = {
   cameraY: 0.2,
   cameraZ: 13.8,
   lookX: 0,
-  lookY: -0.35,
+  lookY: 0.55,
   lookZ: 0,
   bodyX: 0,
   bodyYaw: -0.18,
@@ -200,6 +201,7 @@ function disposeTree(root: THREE.Object3D): void {
 
 export function NovaRobot({
   progressRef,
+  cinematicTransitionRef,
   ariaLabel,
   started,
   isSpeaking,
@@ -337,12 +339,11 @@ export function NovaRobot({
     const faceTexture = new THREE.CanvasTexture(faceCanvas);
     faceTexture.colorSpace = THREE.SRGBColorSpace;
 
-    let faceMode: 'eyes' | 'quote' = 'eyes';
+    let faceMode: 'eyes' | 'speaking' = 'eyes';
     let faceAlpha = 1;
     let blinkAmount = 1;
     let nextBlinkAt = 2.5;
-
-    const drawFace = () => {
+    const drawFace = (phase = 0) => {
       faceContext.clearRect(0, 0, 512, 512);
       faceContext.fillStyle = '#000000';
       faceContext.fillRect(0, 0, 512, 512);
@@ -358,10 +359,19 @@ export function NovaRobot({
         faceContext.ellipse(316, 252, 30, 38 * blinkAmount, 0, 0, Math.PI * 2);
         faceContext.fill();
       } else {
-        faceContext.font = '900 560px Arial Black, Arial, sans-serif';
-        faceContext.textAlign = 'center';
-        faceContext.textBaseline = 'middle';
-        faceContext.fillText('“', 256, 400);
+        faceContext.strokeStyle = '#ffffff';
+        faceContext.lineWidth = 24;
+        faceContext.lineCap = 'round';
+        faceContext.shadowBlur = 42;
+        for (let index = 0; index < 9; index += 1) {
+          const x = 82 + index * 43;
+          const height =
+            48 + (0.5 + 0.5 * Math.sin(phase * 5 + index * 0.72)) * 120;
+          faceContext.beginPath();
+          faceContext.moveTo(x, 256 - height / 2);
+          faceContext.lineTo(x, 256 + height / 2);
+          faceContext.stroke();
+        }
       }
 
       faceContext.restore();
@@ -406,8 +416,6 @@ export function NovaRobot({
     headPivot.position.y = 0.78;
     headPivot.rotation.order = 'YXZ';
     robot.add(headPivot);
-    const faceAnchor = new THREE.Vector3(0, 0.78, 0.68);
-    const projectedFaceAnchor = new THREE.Vector3();
     const projectedEyeAnchor = new THREE.Vector3();
     const rightEyeAnchor = new THREE.Vector3(0.105, 0.786, 0.68);
     const screenCenterAnchor = new THREE.Vector3(0, 0.78, 0.68);
@@ -417,8 +425,6 @@ export function NovaRobot({
     const heroSection = host.parentElement;
     const eyeBloom =
       heroSection?.querySelector<HTMLElement>('.hero-eye-bloom') ?? null;
-    const lisaWelcome =
-      host.parentElement?.querySelector<HTMLElement>('.lisa-welcome') ?? null;
 
     const skull = makeRoundedBox(1.5, 1.42, 1.3, 0.2, shellMaterial);
     skull.position.y = 0.78;
@@ -595,17 +601,33 @@ export function NovaRobot({
       hip.position.set(side * 0.34, -0.78, 0);
       robot.add(hip);
 
-      const leg = makeRoundedBox(0.34, 0.72, 0.38, 0.13, shellMaterial);
-      leg.position.set(side * 0.34, -1.1, 0);
-      robot.add(leg);
+      const thigh = makeRoundedBox(0.33, 0.4, 0.38, 0.12, shellMaterial);
+      thigh.position.set(side * 0.34, -0.75, 0);
+      robot.add(thigh);
 
-      const ankle = makeSphere(0.13, jointMaterial);
-      ankle.position.set(side * 0.34, -1.47, 0.02);
+      const knee = makeSphere(0.145, jointMaterial);
+      knee.position.set(side * 0.34, -0.98, 0.015);
+      robot.add(knee);
+
+      const shin = makeRoundedBox(0.31, 0.39, 0.35, 0.105, shellMaterial);
+      shin.position.set(side * 0.34, -1, 0.015);
+      robot.add(shin);
+
+      const shinPlate = makeRoundedBox(0.16, 0.21, 0.035, 0.045, shellLightMaterial);
+      shinPlate.position.set(side * 0.34, -1, 0.198);
+      robot.add(shinPlate);
+
+      const ankle = makeSphere(0.12, jointMaterial);
+      ankle.position.set(side * 0.34, -1.2, 0.035);
       robot.add(ankle);
 
       const foot = makeRoundedBox(0.48, 0.22, 0.64, 0.09, shellLightMaterial);
-      foot.position.set(side * 0.34, -1.58, 0.12);
+      foot.position.set(side * 0.34, -1.31, 0.12);
       robot.add(foot);
+
+      const toePlate = makeRoundedBox(0.26, 0.045, 0.035, 0.016, shellMaterial);
+      toePlate.position.set(side * 0.34, -1.32, 0.445);
+      robot.add(toePlate);
     }
 
     const pedestal = makeRoundedBox(1.7, 1.6, 1.7, 0.08, pedestalMaterial);
@@ -667,23 +689,29 @@ export function NovaRobot({
       pointer.y += (pointer.targetY - pointer.y) * pointerDamping;
 
       const progressTarget = THREE.MathUtils.clamp(progressRef.current, 0, 1);
-      smoothProgress += (progressTarget - smoothProgress) * damping;
+      if (cinematicTransitionRef.current) {
+        smoothProgress = progressTarget;
+      } else {
+        smoothProgress += (progressTarget - smoothProgress) * damping;
+      }
       const progress = smoothProgress;
       const startedTarget = startedRef.current ? 1 : 0;
       experienceBlend += (startedTarget - experienceBlend) * damping;
       const pose = poseAt(progress, experienceBlend);
       const targetPose =
-        speakingRef.current && progress < 0.02 ? 'quote' : 'eyes';
+        speakingRef.current && progress < 0.02 ? 'speaking' : 'eyes';
       if (targetPose !== faceMode) {
         faceMode = targetPose;
         faceAlpha = 0;
       }
       if (faceAlpha < 1) {
         faceAlpha = Math.min(1, faceAlpha + dt * 4);
-        drawFace();
+        drawFace(elapsed);
       }
 
-      if (faceMode === 'eyes') {
+      if (faceMode === 'speaking') {
+        drawFace(elapsed);
+      } else {
         if (!blinkStartedAt && elapsed >= nextBlinkAt) blinkStartedAt = elapsed;
         if (blinkStartedAt) {
           const blinkProgress = (elapsed - blinkStartedAt) / 0.18;
@@ -707,10 +735,13 @@ export function NovaRobot({
 
       robot.position.x = pose.bodyX * (isMobile ? 0.12 : 1);
       robot.position.y = idleY;
-      robot.rotation.y = pose.bodyYaw + pointer.x * 0.12;
+      const pointerInfluence = cinematicTransitionRef.current ? 0 : 1;
+      robot.rotation.y = pose.bodyYaw + pointer.x * 0.12 * pointerInfluence;
 
-      headPivot.rotation.y = pose.headYaw + pointer.x * 0.45;
-      headPivot.rotation.x = pose.headPitch + pointer.y * 0.18 + idleHeadPitch;
+      headPivot.rotation.y =
+        pose.headYaw + pointer.x * 0.45 * pointerInfluence;
+      headPivot.rotation.x =
+        pose.headPitch + pointer.y * 0.18 * pointerInfluence + idleHeadPitch;
       headPivot.rotation.z =
         pose.headRoll * (1 - smoothstep(progress)) + idleHeadRoll;
 
@@ -731,8 +762,8 @@ export function NovaRobot({
       let bloomAmount = 0;
       if (progress <= 0.22) {
         camera.position.set(
-          pose.cameraX + pointer.x * 0.25,
-          pose.cameraY - pointer.y * 0.1,
+          pose.cameraX + pointer.x * 0.25 * pointerInfluence,
+          pose.cameraY - pointer.y * 0.1 * pointerInfluence,
           pose.cameraZ * mobileCameraFactor
         );
         cameraTarget.set(pose.lookX, pose.lookY, pose.lookZ);
@@ -775,16 +806,6 @@ export function NovaRobot({
           `circle(${(bloomAmount * 160).toFixed(1)}% at ${eyeX.toFixed(1)}px ${eyeY.toFixed(1)}px)`;
       }
 
-      if (lisaWelcome) {
-        projectedFaceAnchor.copy(faceAnchor);
-        headPivot.localToWorld(projectedFaceAnchor);
-        projectedFaceAnchor.project(camera);
-        const x = (projectedFaceAnchor.x * 0.5 + 0.5) * host.clientWidth;
-        const y =
-          (-projectedFaceAnchor.y * 0.5 + 0.5) * host.clientHeight + 44;
-        lisaWelcome.style.setProperty('--lisa-voice-x', `${x.toFixed(1)}px`);
-        lisaWelcome.style.setProperty('--lisa-voice-y', `${y.toFixed(1)}px`);
-      }
       renderer.render(scene, camera);
       rafId = window.requestAnimationFrame(renderFrame);
     };
@@ -803,7 +824,7 @@ export function NovaRobot({
       disposeTree(roomEnvironment);
       renderer.dispose();
     };
-  }, [progressRef]);
+  }, [cinematicTransitionRef, progressRef]);
 
   return (
     <div ref={hostRef} className="absolute inset-0 z-0 pointer-events-none">

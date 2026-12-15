@@ -1,5 +1,9 @@
 import { clamp, lerp, smoothstep } from './phosphorMath';
 
+export const MANIFESTO_AUTOPLAY_START_PROGRESS = 0.14;
+export const MANIFESTO_AUTOPLAY_END_PROGRESS = 0.988;
+export const MANIFESTO_AUTOPLAY_DURATION_MS = 6800;
+
 export const TIDEWELL_STICKER_SHEET_URL =
   'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261118_061547_979f8673-f904-4102-90a0-6458bce33bc8.png&w=700&q=85';
 
@@ -94,4 +98,17 @@ export function computeManifestoTrackX(
   const startX = viewportWidth * (isMobile ? 0.08 : 0.06);
   const endX = -Math.max(0, trackWidth - viewportWidth * 0.9);
   return lerp(startX, endX, t);
+}
+
+export function computeManifestoAutoplayProgress(
+  elapsedMs: number,
+  durationMs = MANIFESTO_AUTOPLAY_DURATION_MS
+): number {
+  const t = durationMs > 0 ? clamp(elapsedMs / durationMs, 0, 1) : 1;
+  const eased = 0.5 - Math.cos(Math.PI * t) * 0.5;
+  return lerp(
+    MANIFESTO_AUTOPLAY_START_PROGRESS,
+    MANIFESTO_AUTOPLAY_END_PROGRESS,
+    eased
+  );
 }

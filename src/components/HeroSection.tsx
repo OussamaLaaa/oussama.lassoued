@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LisaWelcome } from './LisaWelcome';
 import { NovaRobot } from './NovaRobot';
 import type { ContactPrefill } from './ContactModal';
@@ -28,13 +28,69 @@ export function HeroSection({
 
   const [robotStarted, setRobotStarted] = useState(false);
   const [robotSpeaking, setRobotSpeaking] = useState(false);
+  const [sceneTheme, setSceneTheme] = useState<'light' | 'studio'>('light');
   const stageRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const editorialCopyRef = useRef<HTMLDivElement>(null);
   const eyeBloomRef = useRef<HTMLDivElement>(null);
-  const eyeGreetingRef = useRef<HTMLParagraphElement>(null);
   const robotProgressRef = useRef(0);
+  const cinematicTransitionRef = useRef(false);
+  const transitionFrameRef = useRef(0);
+  const bodyOverflowRef = useRef<string | null>(null);
   const heroSurfaceActiveRef = useRef(false);
+  const touchStartYRef = useRef<number | null>(null);
+
+  const startEyeTransition = useCallback(() => {
+    if (cinematicTransitionRef.current) return;
+
+    cinematicTransitionRef.current = true;
+    bodyOverflowRef.current = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const from = clampTime(robotProgressRef.current, 0, 1);
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 0
+      : 1800;
+    let startTime = 0;
+    const animate = (now: number) => {
+      if (!startTime) startTime = now;
+      const linear = duration ? clampTime((now - startTime) / duration, 0, 1) : 1;
+      const eased =
+        linear < 0.5
+          ? 4 * linear * linear * linear
+          : 1 - Math.pow(-2 * linear + 2, 3) / 2;
+      const progress = from + (1 - from) * eased;
+      robotProgressRef.current = progress;
+
+      if (linear < 1) {
+        transitionFrameRef.current = window.requestAnimationFrame(animate);
+        return;
+      }
+
+      cinematicTransitionRef.current = false;
+      if (bodyOverflowRef.current !== null) {
+        document.body.style.overflow = bodyOverflowRef.current;
+        bodyOverflowRef.current = null;
+      }
+      onSeeProjects();
+    };
+
+    transitionFrameRef.current = window.requestAnimationFrame(animate);
+  }, [onSeeProjects]);
+
+  useEffect(
+    () => () => {
+      if (transitionFrameRef.current) {
+        window.cancelAnimationFrame(transitionFrameRef.current);
+      }
+      cinematicTransitionRef.current = false;
+      if (bodyOverflowRef.current !== null) {
+        document.body.style.overflow = bodyOverflowRef.current;
+        bodyOverflowRef.current = null;
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     let rafId = 0;
@@ -55,7 +111,9 @@ export function HeroSection({
         onHeroSurfaceChange?.(heroSurfaceActive);
       }
 
-      robotProgressRef.current = stageProgress;
+      if (!cinematicTransitionRef.current) {
+        robotProgressRef.current = stageProgress;
+      }
 
       const fadeT = clampTime((stageProgress - 0.02) / 0.2, 0, 1);
       const chromeOpacity = 1 - fadeT * fadeT * (3 - 2 * fadeT);
@@ -73,16 +131,51 @@ export function HeroSection({
       if (scrimRef.current) {
         scrimRef.current.style.opacity = String(chromeOpacity);
       }
-      if (eyeGreetingRef.current) {
-        const greetingOpacity = clampTime((stageProgress - 0.94) / 0.06, 0, 1);
-        eyeGreetingRef.current.style.opacity = String(greetingOpacity);
-        eyeGreetingRef.current.style.transform =
-          `translateY(${((1 - greetingOpacity) * 10).toFixed(1)}px)`;
-      }
       if (eyeBloomRef.current && stageProgress < 0.7) {
         eyeBloomRef.current.style.opacity = '0';
         eyeBloomRef.current.style.clipPath = 'circle(0% at 50% 50%)';
       }
+    };
+
+    const handleWheel = (event: WheelEvent) => {
+      const stage = stageRef.current;
+      if (!stage) return;
+      const stageRect = stage.getBoundingClientRect();
+      const heroSurfaceActive =
+        stageRect.bottom > 0 && stageRect.top < window.innerHeight;
+      heroSurfaceActiveRef.current = heroSurfaceActive;
+      if (!heroSurfaceActive) return;
+      if (!cinematicTransitionRef.current && event.deltaY <= 0) return;
+      event.preventDefault();
+      startEyeTransition();
+    };
+
+    const handleTouchStart = (event: TouchEvent) => {
+      touchStartYRef.current = event.touches[0]?.clientY ?? null;
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      const currentY = event.touches[0]?.clientY;
+      const startY = touchStartYRef.current;
+      if (currentY === undefined || startY === null) return;
+      const movingDownPage = startY - currentY > 8;
+      const stage = stageRef.current;
+      const stageRect = stage?.getBoundingClientRect();
+      const heroSurfaceActive = Boolean(
+        stageRect && stageRect.bottom > 0 && stageRect.top < window.innerHeight
+      );
+      heroSurfaceActiveRef.current = heroSurfaceActive;
+      if (!heroSurfaceActive || (!cinematicTransitionRef.current && !movingDownPage)) {
+        touchStartYRef.current = currentY;
+        return;
+      }
+      event.preventDefault();
+      startEyeTransition();
+      touchStartYRef.current = currentY;
+    };
+
+    const resetTouch = () => {
+      touchStartYRef.current = null;
     };
 
     const schedule = () => {
@@ -92,14 +185,22 @@ export function HeroSection({
     updateScroll();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', resetTouch, { passive: true });
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', resetTouch);
       if (heroSurfaceActiveRef.current) onHeroSurfaceChange?.(false);
     };
-  }, [onHeroSurfaceChange]);
+  }, [onHeroSurfaceChange, startEyeTransition]);
 
   return (
     <div
@@ -109,7 +210,10 @@ export function HeroSection({
     >
       <section
         aria-label={t.ariaLabel}
-        className="sticky top-0 h-screen overflow-hidden pointer-events-auto bg-[#aaa9a6] flex flex-col px-5 sm:px-8 md:px-12 pt-[78px] pb-7 sm:pb-8 md:py-0 md:pt-14"
+        data-scene-theme={sceneTheme}
+        className={`hero-scene sticky top-0 h-screen overflow-hidden pointer-events-auto flex flex-col px-5 sm:px-8 md:px-12 pt-[78px] pb-7 sm:pb-8 md:py-0 md:pt-14 ${
+          sceneTheme === 'light' ? 'bg-[#fffdf9]' : 'bg-[#aaa9a6]'
+        }`}
         style={{
           fontFamily: isArabic
             ? "'Cairo', 'IBM Plex Sans Arabic', sans-serif"
@@ -118,10 +222,28 @@ export function HeroSection({
       >
         <NovaRobot
           progressRef={robotProgressRef}
+          cinematicTransitionRef={cinematicTransitionRef}
           ariaLabel={t.canvasAria}
           started={robotStarted}
           isSpeaking={robotSpeaking}
         />
+
+        <div className="hero-theme-switch" role="group" aria-label={isArabic ? 'نمط الخلفية' : 'Background style'}>
+          <button
+            type="button"
+            aria-pressed={sceneTheme === 'light'}
+            onClick={() => setSceneTheme('light')}
+          >
+            {isArabic ? 'فاتح' : 'Light'}
+          </button>
+          <button
+            type="button"
+            aria-pressed={sceneTheme === 'studio'}
+            onClick={() => setSceneTheme('studio')}
+          >
+            {isArabic ? 'استوديو' : 'Studio'}
+          </button>
+        </div>
 
         <div
           ref={scrimRef}
@@ -155,7 +277,7 @@ export function HeroSection({
           <LisaWelcome
             locale={locale}
             onNavigate={onNavigate}
-            onSeeProjects={onSeeProjects}
+            onSeeProjects={startEyeTransition}
             onOpenContact={onOpenContact}
             onExperienceStateChange={setRobotStarted}
             onSpeakingChange={setRobotSpeaking}
@@ -171,15 +293,7 @@ export function HeroSection({
             clipPath: 'circle(0% at 50% 50%)',
             willChange: 'clip-path, opacity',
           }}
-        >
-          <p
-            ref={eyeGreetingRef}
-            className="absolute inset-0 flex items-center justify-center px-6 text-center text-[#141414] text-2xl sm:text-4xl font-medium tracking-[-0.04em]"
-            style={{ opacity: 0, willChange: 'opacity, transform' }}
-          >
-            Hello, Oussama.
-          </p>
-        </div>
+        />
       </section>
     </div>
   );

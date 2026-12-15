@@ -327,7 +327,7 @@ export function AboutSection({
         }
       }
 
-      const nextLightSurface = false;
+      const nextLightSurface = state.wildOpacity > 0.01 && !state.satinadeActive;
       if (lightSurfaceRef.current !== nextLightSurface) {
         lightSurfaceRef.current = nextLightSurface;
         onSurfaceRef.current?.({
@@ -370,10 +370,10 @@ export function AboutSection({
       id="world-portal"
       ref={stageRef}
       aria-label="Wild portal and Lanterns Haunted Hall gallery"
-      className="relative z-10 -mt-[100vh] h-[340vh] bg-[#0C0C0C]"
+      className="world-portal-light relative z-10 -mt-[100vh] h-[340vh] bg-[#fffdf9]"
       style={{ overflowX: 'clip' }}
     >
-      <div className="sticky top-0 h-screen overflow-hidden bg-[#0C0C0C]">
+      <div className="sticky top-0 h-screen overflow-hidden bg-[#fffdf9]">
         {/* Layer 1: Pinned WILD split-word pill reveal showing Silk Room preview */}
         <div
           ref={wildLayerRef}

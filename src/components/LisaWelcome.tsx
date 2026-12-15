@@ -26,7 +26,6 @@ interface AmbientAudio {
 
 type ProjectStep = 'name' | 'email' | 'brief' | 'handoff' | null;
 type PendingAction =
-  | { kind: 'projects' }
   | { kind: 'contact'; prefill: ContactPrefill }
   | null;
 
@@ -273,8 +272,14 @@ export function LisaWelcome({
       return;
     }
 
-    let index = 0;
+    let index = Math.min(1, characters.length);
     let timerId = 0;
+    setTypedChars(index);
+    if (index >= characters.length) {
+      setTypingDone(true);
+      return;
+    }
+
     const typeNextCharacter = () => {
       index += 1;
       setTypedChars(index);
@@ -321,9 +326,12 @@ export function LisaWelcome({
       onSpeakingChange?.(false);
       setSpeechDone(true);
     };
-    window.speechSynthesis.speak(utterance);
+    const speechTimer = window.setTimeout(() => {
+      window.speechSynthesis.speak(utterance);
+    }, 120);
 
     return () => {
+      window.clearTimeout(speechTimer);
       window.speechSynthesis.cancel();
       onSpeakingChange?.(false);
     };
@@ -347,15 +355,10 @@ export function LisaWelcome({
 
     const action = pendingAction;
     setPendingAction(null);
-    if (action.kind === 'projects') {
-      onSeeProjects();
-      return;
-    }
-
     setProjectStep(null);
     setChoicesReady(true);
     onOpenContact('UX/UI & Product Design', action.prefill);
-  }, [onOpenContact, onSeeProjects, pendingAction, reply, speechDone, typingDone]);
+  }, [onOpenContact, pendingAction, reply, speechDone, typingDone]);
 
   useEffect(() => {
     if (!typingDone || !speechDone || !projectStep || projectStep === 'handoff') return;
@@ -463,12 +466,9 @@ export function LisaWelcome({
                   className="lisa-action"
                   onClick={() => {
                     setChoicesReady(false);
-                    showReply(
-                      isArabic
-                        ? 'اختيار رائع. سأريك مشروعًا، ثم ندخل إليه عبر الشاشة.'
-                        : "Good choice. I'll take you straight into a project — watch the screen as we go.",
-                      { kind: 'projects' }
-                    );
+                    setReply('');
+                    setPendingAction(null);
+                    onSeeProjects();
                   }}
                 >
                   {actionLabels.projects}
@@ -540,14 +540,6 @@ export function LisaWelcome({
             )}
           </div>
 
-          {soundEnabled && !speechDone && (
-            <div className="lisa-visualizer" aria-hidden="true">
-              {Array.from({ length: 7 }, (_, index) => (
-                <span key={index} style={{ ['--bar-index' as string]: index }} />
-              ))}
-            </div>
-          )}
-
           <div
             className="lisa-controls"
             role="group"
@@ -596,4 +588,4 @@ export function LisaWelcome({
   );
 }
 
-const thirtyTwoMs = 32;
+const thirtyTwoMs = 22;

@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeManifestoAutoplayProgress,
   computeManifestoFontSizePx,
   computeManifestoStageState,
   computeManifestoTrackX,
   computeSpriteCropStyle,
   isTidewellMobile,
+  MANIFESTO_AUTOPLAY_END_PROGRESS,
+  MANIFESTO_AUTOPLAY_START_PROGRESS,
   STICKER_CROPS,
 } from './manifestoMath';
 
@@ -43,4 +46,12 @@ test('computeManifestoTrackX translates from 6% desktop offset to right edge flu
   assert.equal(start, 1440 * 0.06);
   const end = computeManifestoTrackX(1, 1440, 5000, false);
   assert.equal(end, -(5000 - 1440 * 0.9));
+});
+
+test('manifesto autoplay advances monotonically from its visible opening to the WILD handoff', () => {
+  assert.equal(computeManifestoAutoplayProgress(0), MANIFESTO_AUTOPLAY_START_PROGRESS);
+  const midpoint = computeManifestoAutoplayProgress(3400);
+  assert.ok(midpoint > MANIFESTO_AUTOPLAY_START_PROGRESS);
+  assert.ok(midpoint < MANIFESTO_AUTOPLAY_END_PROGRESS);
+  assert.equal(computeManifestoAutoplayProgress(6800), MANIFESTO_AUTOPLAY_END_PROGRESS);
 });

@@ -37,6 +37,15 @@ test('resolveNavbarSurfaceTone switches to dark ink on white bloom, strobe flash
     resolveNavbarSurfaceTone({
       heroWhiteBloom: false,
       phosphorBrightFlash: false,
+      satinadeLightActive: false,
+      paperSurfaceActive: true,
+    }),
+    'dark'
+  );
+  assert.equal(
+    resolveNavbarSurfaceTone({
+      heroWhiteBloom: false,
+      phosphorBrightFlash: false,
       satinadeLightActive: true,
     }),
     'dark'
