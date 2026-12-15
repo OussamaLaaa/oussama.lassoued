@@ -258,7 +258,7 @@ export function HeroSection({
         onClick={handleSceneClick}
         data-scene-theme={sceneTheme}
         className={`hero-scene sticky top-0 h-screen overflow-hidden pointer-events-auto flex flex-col px-5 sm:px-8 md:px-12 pt-[78px] pb-7 sm:pb-8 md:py-0 md:pt-14 ${
-          sceneTheme === 'light' ? 'bg-[#fffdf9]' : 'bg-[#aaa9a6]'
+          sceneTheme === 'light' ? 'bg-[#fffdf9]' : 'bg-[#898784]'
         }`}
         style={{
           fontFamily: isArabic
@@ -300,16 +300,21 @@ export function HeroSection({
           <div
             className="hidden md:block absolute inset-0"
             style={{
-              background: isArabic
-                ? 'linear-gradient(270deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.44) 26%, rgba(239,237,233,0) 52%), linear-gradient(180deg, rgba(239,237,233,0.22) 0%, rgba(239,237,233,0) 24%)'
-                : 'linear-gradient(90deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.44) 26%, rgba(239,237,233,0) 52%), linear-gradient(180deg, rgba(239,237,233,0.22) 0%, rgba(239,237,233,0) 24%)',
+              background:
+                sceneTheme === 'studio'
+                  ? 'none'
+                  : isArabic
+                    ? 'linear-gradient(270deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.44) 26%, rgba(239,237,233,0) 52%), linear-gradient(180deg, rgba(239,237,233,0.22) 0%, rgba(239,237,233,0) 24%)'
+                    : 'linear-gradient(90deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.44) 26%, rgba(239,237,233,0) 52%), linear-gradient(180deg, rgba(239,237,233,0.22) 0%, rgba(239,237,233,0) 24%)',
             }}
           />
           <div
             className="md:hidden absolute inset-0"
             style={{
               background:
-                'linear-gradient(180deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.38) 23%, rgba(239,237,233,0) 45%, rgba(239,237,233,0) 76%, rgba(239,237,233,0.25) 100%)',
+                sceneTheme === 'studio'
+                  ? 'none'
+                  : 'linear-gradient(180deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.38) 23%, rgba(239,237,233,0) 45%, rgba(239,237,233,0) 76%, rgba(239,237,233,0.25) 100%)',
             }}
           />
         </div>

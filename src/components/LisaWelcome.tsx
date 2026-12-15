@@ -6,7 +6,7 @@ import {
   type FormEvent,
   type PointerEvent,
 } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Volume2, VolumeX } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Undo2, Volume2, VolumeX } from 'lucide-react';
 import type { ContactPrefill } from './ContactModal';
 import type { Locale } from '../utils/i18n';
 
@@ -618,7 +618,7 @@ export function LisaWelcome({
             aria-label={backLabel}
             title={backLabel}
           >
-            <ArrowLeft aria-hidden="true" />
+            <Undo2 aria-hidden="true" />
           </button>
           <button
             type="button"

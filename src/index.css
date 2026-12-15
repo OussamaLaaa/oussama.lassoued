@@ -1546,7 +1546,7 @@
   position: absolute;
   top: 50%;
   left: clamp(28px, 3vw, 56px);
-  width: min(34vw, 520px);
+  width: min(41vw, 680px);
   transform: translateY(-44%);
   pointer-events: auto;
 }
@@ -1604,12 +1604,12 @@
 }
 
 .lisa-actions {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
-  max-width: 470px;
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   justify-content: start;
-  gap: 6px;
-  margin-top: 18px;
+  gap: 9px;
+  margin-top: 22px;
   animation: lisa-actions-in 550ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -1626,21 +1626,21 @@
 
 .lisa-action {
   display: inline-flex;
-  min-height: 34px;
+  min-height: 42px;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 7px 15px;
-  border: 1px solid rgba(255, 255, 255, 0.82);
+  gap: 9px;
+  padding: 10px 19px;
+  border: 1px solid rgba(23, 23, 22, 0.08);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 2px 12px rgba(25, 24, 22, 0.06);
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 5px 18px rgba(25, 24, 22, 0.08);
   color: #171716;
   cursor: pointer;
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: -0.025em;
+  font-size: clamp(12px, 0.9vw, 14px);
+  font-weight: 550;
+  letter-spacing: -0.035em;
   line-height: 1;
   transition:
     transform 180ms ease,
@@ -1657,7 +1657,7 @@
 .lisa-action:hover {
   transform: translateY(-2px);
   background: #171716;
-  box-shadow: 0 8px 18px rgba(25, 24, 22, 0.14);
+  box-shadow: 0 9px 22px rgba(25, 24, 22, 0.16);
   color: white;
 }
 
@@ -1669,18 +1669,20 @@
 }
 
 .lisa-action--primary {
-  background: #171716;
-  color: white;
+  border-color: rgba(23, 23, 22, 0.08);
+  background: rgba(255, 255, 255, 0.97);
+  color: #171716;
 }
 
 .lisa-action--primary:hover {
   background: #33322f;
+  color: white;
 }
 
 .lisa-action--outline {
-  border-color: rgba(255, 255, 255, 0.48);
-  background: rgba(255, 255, 255, 0.28);
-  box-shadow: none;
+  border-color: rgba(23, 23, 22, 0.08);
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 5px 18px rgba(25, 24, 22, 0.08);
 }
 
 .lisa-action__soon {
@@ -1695,16 +1697,20 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  max-width: 540px;
-  column-gap: 14px;
-  margin-top: 40px;
-  border-bottom: 1px solid rgba(23, 23, 22, 0.82);
+  max-width: 640px;
+  column-gap: 12px;
+  margin-top: 30px;
+  padding: 5px 6px 5px 20px;
+  border: 1px solid rgba(23, 23, 22, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 8px 26px rgba(25, 24, 22, 0.08);
 }
 
 .lisa-project-form input {
   width: 100%;
   min-width: 0;
-  height: 50px;
+  height: 46px;
   border: 0;
   outline: 0;
   background: transparent;
@@ -1725,21 +1731,20 @@
 
 .lisa-project-form button {
   display: grid;
-  width: 58px;
-  height: 38px;
+  width: 46px;
+  height: 46px;
   place-items: center;
-  margin-bottom: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.96);
-  color: #171716;
+  background: #171716;
+  color: #fff;
   cursor: pointer;
   transition: transform 180ms ease, background 180ms ease;
 }
 
 .lisa-project-form button:hover {
   transform: translateY(-1px);
-  background: #fff;
+  background: #33322f;
 }
 
 .lisa-project-form button svg {
@@ -1761,8 +1766,8 @@
   z-index: 3;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 3px;
+  gap: 0;
+  padding: 4px;
   border-radius: 999px;
   background: #090909;
   pointer-events: auto;
@@ -1770,8 +1775,8 @@
 
 .lisa-controls button {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 50px;
+  height: 50px;
   place-items: center;
   border: 0;
   border-radius: 50%;
@@ -1792,9 +1797,9 @@
 }
 
 .lisa-controls svg {
-  width: 17px;
-  height: 17px;
-  stroke-width: 1.8;
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
 }
 
 .lisa-back {
@@ -1803,8 +1808,8 @@
   left: clamp(18px, 3.2vw, 46px);
   z-index: 3;
   display: grid;
-  width: 46px;
-  height: 46px;
+  width: 56px;
+  height: 56px;
   place-items: center;
   border: 0;
   border-radius: 50%;
@@ -1821,8 +1826,8 @@
 }
 
 .lisa-back svg {
-  width: 20px;
-  height: 20px;
+  width: 25px;
+  height: 25px;
 }
 
 .lisa-welcome[dir='rtl'] .lisa-back svg {
@@ -1832,11 +1837,10 @@
 .lisa-scroll-hint {
   position: absolute;
   bottom: 36px;
-  left: 50%;
+  left: clamp(118px, 9vw, 160px);
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transform: translateX(-50%);
   border: 0;
   background: transparent;
   color: rgba(23, 23, 22, 0.72);
@@ -1904,13 +1908,13 @@
 }
 
 .hero-scene[data-scene-theme='light'] .lisa-action:not(.lisa-action--primary) {
-  border-color: rgba(23, 23, 22, 0.2);
-  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(23, 23, 22, 0.08);
+  background: rgba(255, 255, 255, 0.97);
 }
 
 .hero-scene[data-scene-theme='light'] .lisa-action--outline {
-  border-color: rgba(23, 23, 22, 0.24);
-  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(23, 23, 22, 0.08);
+  background: rgba(255, 255, 255, 0.97);
 }
 
 .world-portal-light .hero-heading {
@@ -1939,62 +1943,82 @@
   }
 
   .lisa-copy {
-    top: 28%;
+    top: 16%;
     right: 7vw;
     left: 7vw;
     width: auto;
     max-width: 560px;
     transform: none;
+    padding: 14px;
+    border: 1px solid rgba(23, 23, 22, 0.08);
+    border-radius: 18px;
+    background: rgba(255, 253, 249, 0.9);
+    box-shadow: 0 12px 30px rgba(25, 24, 22, 0.08);
+    backdrop-filter: blur(12px);
+  }
+
+  .lisa-copy__previous:not(:nth-last-of-type(2)) {
+    display: none;
   }
 
   .lisa-copy__previous {
-    font-size: clamp(15px, 4vw, 20px);
+    margin-bottom: 6px;
+    font-size: clamp(12px, 3.2vw, 15px);
   }
 
   .lisa-copy__active {
-    max-width: 17ch;
-    font-size: clamp(22px, 6.4vw, 32px);
+    min-height: 0;
+    max-width: 22ch;
+    font-size: clamp(19px, 5vw, 24px);
   }
 
   .lisa-actions {
-    gap: 6px;
-    margin-top: 18px;
+    gap: 7px;
+    margin-top: 14px;
   }
 
   .lisa-action {
-    min-height: 33px;
-    padding: 7px 13px;
+    min-height: 38px;
+    padding: 9px 15px;
     font-size: 11px;
   }
 
   .lisa-project-form {
-    margin-top: 26px;
+    margin-top: 22px;
+    padding-inline-start: 15px;
   }
 
   .lisa-project-form input {
-    height: 46px;
+    height: 42px;
     font-size: 14px;
+  }
+
+  .lisa-project-form button {
+    width: 42px;
+    height: 42px;
   }
 
   .lisa-controls {
     right: 18px;
     bottom: 22px;
+    padding: 3px;
   }
 
   .lisa-controls button {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
   }
 
   .lisa-back {
     bottom: 24px;
     left: 18px;
-    width: 42px;
-    height: 42px;
+    width: 48px;
+    height: 48px;
   }
 
   .lisa-scroll-hint {
-    bottom: 32px;
+    bottom: 28px;
+    left: 78px;
     font-size: 9px;
   }
 }

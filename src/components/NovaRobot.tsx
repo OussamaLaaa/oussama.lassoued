@@ -28,9 +28,9 @@ interface Pose {
 const INTRO_POSE: Pose = {
   cameraX: 0,
   cameraY: 0.2,
-  cameraZ: 13.8,
+  cameraZ: 13.2,
   lookX: 0,
-  lookY: 0.55,
+  lookY: 0.95,
   lookZ: 0,
   bodyX: 0,
   bodyYaw: -0.18,
@@ -42,11 +42,11 @@ const INTRO_POSE: Pose = {
 const WELCOME_POSE: Pose = {
   cameraX: -0.02,
   cameraY: 1.58,
-  cameraZ: 8.2,
+  cameraZ: 7.4,
   lookX: 0.16,
-  lookY: 1.48,
+  lookY: 1.1,
   lookZ: 0,
-  bodyX: 0.18,
+  bodyX: 1.15,
   bodyYaw: -0.06,
   headYaw: 0,
   headPitch: 0.02,
@@ -60,7 +60,7 @@ const FACE_APPROACH_POSE: Pose = {
   lookX: 0.18,
   lookY: 1.56,
   lookZ: 0.68,
-  bodyX: 0.18,
+  bodyX: 1.15,
   bodyYaw: 0,
   headYaw: 0,
   headPitch: 0,
@@ -747,9 +747,9 @@ export function NovaRobot({
       const idleHeadPitch = Math.sin(elapsed * 0.9) * 0.02 * reducedMotionFactor;
       const idleHeadRoll = Math.sin(elapsed * 0.7) * 0.02 * reducedMotionFactor;
       const isMobile = window.innerWidth < 900;
-      const mobileCameraFactor = isMobile ? 1.25 : 1;
+      const mobileCameraFactor = isMobile ? 1.5 : 1;
 
-      robot.position.x = pose.bodyX * (isMobile ? 0.12 : 1);
+      robot.position.x = pose.bodyX * (isMobile ? 0.65 : 1);
       robot.position.y = idleY;
       const pointerInfluence = cinematicTransitionRef.current ? 0 : 1;
       robot.rotation.y = pose.bodyYaw + pointer.x * 0.12 * pointerInfluence;
