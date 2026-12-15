@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type MutableRefObject } from 'react';
 import { LisaWelcome } from './LisaWelcome';
 import { NovaRobot } from './NovaRobot';
 import type { ContactPrefill } from './ContactModal';
+import type { AudioControlsHandle } from '../utils/audioControls';
 import { clampTime } from '../utils/heroMotion';
 import {
   TRANSLATIONS,
@@ -14,6 +15,8 @@ interface HeroSectionProps {
   onSeeProjects: () => void;
   onOpenContact: (topic?: string, prefill?: ContactPrefill) => void;
   onHeroSurfaceChange?: (active: boolean) => void;
+  audioControlsRef: MutableRefObject<AudioControlsHandle | null>;
+  onAudioEnabledChange: (enabled: boolean) => void;
 }
 
 export function HeroSection({
@@ -22,13 +25,14 @@ export function HeroSection({
   onSeeProjects,
   onOpenContact,
   onHeroSurfaceChange,
+  audioControlsRef,
+  onAudioEnabledChange,
 }: HeroSectionProps) {
   const t = TRANSLATIONS[locale].hero;
   const isArabic = locale === 'ar';
 
   const [robotStarted, setRobotStarted] = useState(false);
   const [robotSpeaking, setRobotSpeaking] = useState(false);
-  const [sceneTheme, setSceneTheme] = useState<'light' | 'studio'>('light');
   const stageRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const editorialCopyRef = useRef<HTMLDivElement>(null);
@@ -256,10 +260,7 @@ export function HeroSection({
       <section
         aria-label={t.ariaLabel}
         onClick={handleSceneClick}
-        data-scene-theme={sceneTheme}
-        className={`hero-scene sticky top-0 h-screen overflow-hidden pointer-events-auto flex flex-col px-5 sm:px-8 md:px-12 pt-[78px] pb-7 sm:pb-8 md:py-0 md:pt-14 ${
-          sceneTheme === 'light' ? 'bg-[#fffdf9]' : 'bg-[#898784]'
-        }`}
+        className="hero-scene sticky top-0 h-screen overflow-hidden pointer-events-auto flex flex-col bg-[#fffdf9] px-5 sm:px-8 md:px-12 pt-[78px] pb-7 sm:pb-8 md:py-0 md:pt-14"
         style={{
           fontFamily: isArabic
             ? "'Cairo', 'IBM Plex Sans Arabic', sans-serif"
@@ -274,23 +275,6 @@ export function HeroSection({
           isSpeaking={robotSpeaking}
         />
 
-        <div className="hero-theme-switch" role="group" aria-label={isArabic ? 'نمط الخلفية' : 'Background style'}>
-          <button
-            type="button"
-            aria-pressed={sceneTheme === 'light'}
-            onClick={() => setSceneTheme('light')}
-          >
-            {isArabic ? 'فاتح' : 'Light'}
-          </button>
-          <button
-            type="button"
-            aria-pressed={sceneTheme === 'studio'}
-            onClick={() => setSceneTheme('studio')}
-          >
-            {isArabic ? 'استوديو' : 'Studio'}
-          </button>
-        </div>
-
         <div
           ref={scrimRef}
           aria-hidden="true"
@@ -300,21 +284,16 @@ export function HeroSection({
           <div
             className="hidden md:block absolute inset-0"
             style={{
-              background:
-                sceneTheme === 'studio'
-                  ? 'none'
-                  : isArabic
-                    ? 'linear-gradient(270deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.44) 26%, rgba(239,237,233,0) 52%), linear-gradient(180deg, rgba(239,237,233,0.22) 0%, rgba(239,237,233,0) 24%)'
-                    : 'linear-gradient(90deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.44) 26%, rgba(239,237,233,0) 52%), linear-gradient(180deg, rgba(239,237,233,0.22) 0%, rgba(239,237,233,0) 24%)',
+              background: isArabic
+                ? 'linear-gradient(270deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.44) 26%, rgba(239,237,233,0) 52%), linear-gradient(180deg, rgba(239,237,233,0.22) 0%, rgba(239,237,233,0) 24%)'
+                : 'linear-gradient(90deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.44) 26%, rgba(239,237,233,0) 52%), linear-gradient(180deg, rgba(239,237,233,0.22) 0%, rgba(239,237,233,0) 24%)',
             }}
           />
           <div
             className="md:hidden absolute inset-0"
             style={{
               background:
-                sceneTheme === 'studio'
-                  ? 'none'
-                  : 'linear-gradient(180deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.38) 23%, rgba(239,237,233,0) 45%, rgba(239,237,233,0) 76%, rgba(239,237,233,0.25) 100%)',
+                'linear-gradient(180deg, rgba(239,237,233,0.78) 0%, rgba(239,237,233,0.38) 23%, rgba(239,237,233,0) 45%, rgba(239,237,233,0) 76%, rgba(239,237,233,0.25) 100%)',
             }}
           />
         </div>
@@ -333,6 +312,8 @@ export function HeroSection({
             onExperienceStateChange={setRobotStarted}
             onSpeakingChange={setRobotSpeaking}
             onSkipCurrentChange={setSkipDialogue}
+            audioControlsRef={audioControlsRef}
+            onSoundEnabledChange={onAudioEnabledChange}
           />
         </div>
 

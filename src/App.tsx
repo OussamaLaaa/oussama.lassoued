@@ -9,6 +9,7 @@ import { ContactModal, type ContactPrefill } from './components/ContactModal';
 import { HeroSection } from './components/HeroSection';
 import { PhosphorStage } from './components/PhosphorStage';
 import { SiteNavbar } from './components/SiteNavbar';
+import type { AudioControlsHandle } from './utils/audioControls';
 import {
   resolveLocaleFromPathname,
   TRANSLATIONS,
@@ -31,12 +32,14 @@ export default function App() {
   const [heroSurfaceActive, setHeroSurfaceActive] = useState(true);
   const [phosphorBrightFlash, setPhosphorBrightFlash] = useState(false);
   const [activeNavHref, setActiveNavHref] = useState<NavSectionHref>('#top');
+  const [audioEnabled, setAudioEnabled] = useState(false);
   const [satinadeSurface, setSatinadeSurface] = useState({
     lightSurface: false,
     sheetOpen: false,
   });
 
   const navigationHandleRef = useRef<((href: string) => void) | null>(null);
+  const audioControlsRef = useRef<AudioControlsHandle | null>(null);
 
   // Keep <html lang/dir>, document title, and meta description synchronized with active URL route
   useEffect(() => {
@@ -145,6 +148,8 @@ export default function App() {
         onSeeProjects={navigateToProjects}
         onOpenContact={openContact}
         onHeroSurfaceChange={setHeroSurfaceActive}
+        audioControlsRef={audioControlsRef}
+        onAudioEnabledChange={setAudioEnabled}
       />
 
       <PhosphorStage
@@ -153,6 +158,9 @@ export default function App() {
       />
 
       <AboutSection
+        locale={locale}
+        audioEnabled={audioEnabled}
+        audioControlsRef={audioControlsRef}
         onSurfaceStateChange={(next) =>
           setSatinadeSurface({
             lightSurface: next.lightSurface,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import {
   SATINADE_PRINTS,
@@ -38,6 +38,9 @@ import {
   SatinadeProductPage,
   type SelectedPrintOptions,
 } from './SatinadeProductPage';
+import { AudioNavigationControls } from '../AudioNavigationControls';
+import type { AudioControlsHandle } from '../../utils/audioControls';
+import type { Locale } from '../../utils/i18n';
 
 const SMALL_SCREEN_QUERY =
   '(max-width: 819px), (orientation: portrait) and (max-width: 1100px), (orientation: landscape) and (max-height: 500px)';
@@ -70,6 +73,9 @@ export interface SatinadeDiveHandle {
 interface SatinadeGalleryProps {
   mounted: boolean;
   active: boolean;
+  locale: Locale;
+  audioEnabled: boolean;
+  audioControlsRef: MutableRefObject<AudioControlsHandle | null>;
   diveOpen?: boolean;
   diveHandleRef?: React.RefObject<SatinadeDiveHandle | null>;
   clipPath?: string;
@@ -203,6 +209,9 @@ function drawLabelCanvas(canvas: HTMLCanvasElement, print: SatinadePrint): void 
 export function SatinadeGallery({
   mounted,
   active,
+  locale,
+  audioEnabled,
+  audioControlsRef,
   diveOpen = false,
   diveHandleRef,
   clipPath,
@@ -218,9 +227,6 @@ export function SatinadeGallery({
   const pageArtworkTargetRef = useRef<HTMLDivElement>(null);
   const pageScrollRef = useRef<HTMLElement>(null);
   const listCardArtRefs = useRef<Record<number, HTMLDivElement | null>>({});
-  const headlineRowRef = useRef<HTMLDivElement>(null);
-  const headlineRef = useRef<HTMLHeadingElement>(null);
-  const enterLinkRef = useRef<HTMLButtonElement>(null);
 
   // UI state
   const [introStarted, setIntroStarted] = useState(false);
@@ -299,24 +305,9 @@ export function SatinadeGallery({
   useEffect(() => {
     const syncLayout = () => {
       setIsSmallScreen(window.matchMedia(SMALL_SCREEN_QUERY).matches);
-      const rowEl = headlineRowRef.current;
-      const hEl = headlineRef.current;
-      const linkEl = enterLinkRef.current;
-      if (!rowEl || !hEl || !linkEl) return;
-      if (window.matchMedia(SMALL_SCREEN_QUERY).matches) {
-        linkEl.style.left = '';
-        return;
-      }
-      const u = Math.min(window.innerWidth / 1440, window.innerHeight / 900);
-      const hRect = hEl.getBoundingClientRect();
-      const rowRect = rowEl.getBoundingClientRect();
-      if (hRect.width > 0) {
-        linkEl.style.left = `${(hRect.right - rowRect.left + 26 * u).toFixed(2)}px`;
-      }
     };
     syncLayout();
     window.addEventListener('resize', syncLayout, { passive: true });
-    document.fonts?.ready?.then(syncLayout).catch(() => {});
     return () => window.removeEventListener('resize', syncLayout);
   }, []);
 
@@ -1608,9 +1599,7 @@ export function SatinadeGallery({
               className="sat-rise-target inline-block"
               style={{ '--sat-idx': 0 } as React.CSSProperties}
             >
-              {focusedPrint
-                ? 'Click the painting to open it'
-                : 'Scroll or drag to walk round'}
+              Scroll or drag to walk around
             </span>
           </span>
           <span className="sat-mask">
@@ -1618,9 +1607,7 @@ export function SatinadeGallery({
               className="sat-rise-target inline-block"
               style={{ '--sat-idx': 1 } as React.CSSProperties}
             >
-              {focusedPrint
-                ? 'Esc or click away to step back'
-                : 'Click a painting to look closer'}
+              Click or tap a painting to look closer
             </span>
           </span>
         </div>
@@ -1657,54 +1644,17 @@ export function SatinadeGallery({
           </div>
         </div>
 
-        <div className="sat-caption">
-          <p className="sat-kicker">
-            <span className="sat-mask">
-              <span
-                className="sat-rise-target inline-block"
-                style={{ '--sat-idx': 2 } as React.CSSProperties}
-              >
-                YOU ARE WALKING PAST
-              </span>
-            </span>
-          </p>
-          <div ref={headlineRowRef} className="sat-headline-row">
-            <h1 ref={headlineRef} className="sat-headline">
-              <span className="sat-mask-inline">
-                <span
-                  className="sat-rise-target inline-block"
-                  style={{ '--sat-idx': 3 } as React.CSSProperties}
-                >
-                  {isSmallScreen ? (
-                    <>
-                      HAUNTED
-                      <br />
-                      HALL
-                    </>
-                  ) : (
-                    'HAUNTED HALL'
-                  )}
-                </span>
-              </span>
-            </h1>
-            <button
-              ref={enterLinkRef}
-              type="button"
-              onClick={handleOpenList}
-              className="sat-enter-link"
-            >
-              <span className="sat-mask-inline">
-                <span
-                  className="sat-rise-target inline-block"
-                  style={{ '--sat-idx': 4 } as React.CSSProperties}
-                >
-                  ENTER THE COLLECTION →
-                </span>
-              </span>
-            </button>
-          </div>
-        </div>
       </div>
+
+      <AudioNavigationControls
+        locale={locale}
+        soundEnabled={audioEnabled}
+        onEnableSound={() => audioControlsRef.current?.enableSound()}
+        onMuteSound={() => audioControlsRef.current?.muteSound()}
+        onBack={onExitToPortfolio ?? handleBackToRoom}
+        backLabel={locale === 'ar' ? 'العودة إلى المعرض' : 'Back to portfolio'}
+        className="satinade-audio-controls"
+      />
 
       {/* OPEN THE PRINT cursor/focus pill */}
       <div

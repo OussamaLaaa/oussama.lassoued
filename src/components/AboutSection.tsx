@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { clamp } from '../utils/phosphorMath';
 import {
   computeAboutToWildStageState,
@@ -7,8 +7,13 @@ import {
 import { SatinadeGallery, type SatinadeDiveHandle } from './satinade/SatinadeGallery';
 import { WildPillReveal, type WildRevealPhase } from './WildPillReveal';
 import { cancelActiveProgrammaticScroll, smoothScrollToY } from '../utils/scrollNav';
+import type { AudioControlsHandle } from '../utils/audioControls';
+import type { Locale } from '../utils/i18n';
 
 export interface AboutSectionProps {
+  locale: Locale;
+  audioEnabled: boolean;
+  audioControlsRef: MutableRefObject<AudioControlsHandle | null>;
   onSurfaceStateChange?: (state: {
     lightSurface: boolean;
     sheetOpen: boolean;
@@ -18,9 +23,12 @@ export interface AboutSectionProps {
 }
 
 export function AboutSection({
+  locale,
+  audioEnabled,
+  audioControlsRef,
   onSurfaceStateChange,
   navigationHandleRef,
-}: AboutSectionProps = {}) {
+}: AboutSectionProps) {
   const stageRef = useRef<HTMLElement>(null);
   const wildLayerRef = useRef<HTMLDivElement>(null);
   const wildPillRef = useRef<HTMLDivElement>(null);
@@ -403,6 +411,9 @@ export function AboutSection({
         <SatinadeGallery
           mounted={satinadeMounted}
           active={satinadeActive}
+          locale={locale}
+          audioEnabled={audioEnabled}
+          audioControlsRef={audioControlsRef}
           diveOpen={satinadeDiveOpen}
           diveHandleRef={satinadeDiveHandleRef}
           onPreviewCapture={(url) => setSatinadePreviewUrl(url)}

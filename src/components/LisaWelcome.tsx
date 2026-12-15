@@ -4,10 +4,13 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type MutableRefObject,
   type PointerEvent,
 } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, Undo2, Volume2, VolumeX } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { AudioNavigationControls } from './AudioNavigationControls';
 import type { ContactPrefill } from './ContactModal';
+import type { AudioControlsHandle } from '../utils/audioControls';
 import type { Locale } from '../utils/i18n';
 
 interface LisaWelcomeProps {
@@ -18,6 +21,8 @@ interface LisaWelcomeProps {
   onExperienceStateChange?: (started: boolean) => void;
   onSpeakingChange?: (speaking: boolean) => void;
   onSkipCurrentChange?: (handler: () => void) => void;
+  audioControlsRef: MutableRefObject<AudioControlsHandle | null>;
+  onSoundEnabledChange: (enabled: boolean) => void;
 }
 
 interface AmbientAudio {
@@ -85,6 +90,8 @@ export function LisaWelcome({
   onExperienceStateChange,
   onSpeakingChange,
   onSkipCurrentChange,
+  audioControlsRef,
+  onSoundEnabledChange,
 }: LisaWelcomeProps) {
   const isArabic = locale === 'ar';
   const lines = isArabic ? ARABIC_LINES : ENGLISH_LINES;
@@ -115,14 +122,14 @@ export function LisaWelcome({
     }
   }, []);
 
-  const resumeAmbient = () => {
+  const resumeAmbient = useCallback(() => {
     if (!ambientRef.current) {
       ambientRef.current = createAmbientAudio();
     }
     if (ambientRef.current) {
       void ambientRef.current.context.resume().catch(() => {});
     }
-  };
+  }, []);
 
   const start = () => {
     setStarted(true);
@@ -135,13 +142,13 @@ export function LisaWelcome({
     }
   };
 
-  const enableSound = () => {
+  const enableSound = useCallback(() => {
     setAudioPreferenceTouched(true);
     setSoundEnabled(true);
     resumeAmbient();
-  };
+  }, [resumeAmbient]);
 
-  const muteSound = () => {
+  const muteSound = useCallback(() => {
     setAudioPreferenceTouched(true);
     setSoundEnabled(false);
     onSpeakingChange?.(false);
@@ -149,7 +156,18 @@ export function LisaWelcome({
     if (ambientRef.current) {
       void ambientRef.current.context.suspend().catch(() => {});
     }
-  };
+  }, [onSpeakingChange, stopSpeech]);
+
+  useEffect(() => {
+    audioControlsRef.current = { enableSound, muteSound };
+    return () => {
+      audioControlsRef.current = null;
+    };
+  }, [audioControlsRef, enableSound, muteSound]);
+
+  useEffect(() => {
+    onSoundEnabledChange(soundEnabled);
+  }, [onSoundEnabledChange, soundEnabled]);
 
   const showReply = useCallback((text: string, action: PendingAction = null) => {
     setTypingDone(false);
@@ -423,9 +441,6 @@ export function LisaWelcome({
   );
 
   const backLabel = isArabic ? 'العودة للبداية' : 'Back to start';
-  const audioOnLabel = isArabic ? 'تشغيل الصوت' : 'Turn on voice and music';
-  const audioEnabledLabel = isArabic ? 'الصوت والموسيقى يعملان' : 'Voice and music on';
-  const audioOffLabel = isArabic ? 'كتم الصوت' : 'Mute voice and music';
   const actionLabels = isArabic
     ? {
         projects: 'مشروعي',
@@ -526,6 +541,13 @@ export function LisaWelcome({
                 >
                   {actionLabels.about}
                 </button>
+                <button
+                  type="button"
+                  className="lisa-action lisa-action--outline"
+                  onClick={showTestimonialsReply}
+                >
+                  {actionLabels.testimonials}
+                </button>
                 <a
                   className="lisa-action lisa-action--outline"
                   href="/Oussama-El-Assad-CV.pdf"
@@ -534,16 +556,6 @@ export function LisaWelcome({
                   {actionLabels.cv}
                   <ArrowDown aria-hidden="true" />
                 </a>
-                <button
-                  type="button"
-                  className="lisa-action lisa-action--outline"
-                  onClick={showTestimonialsReply}
-                >
-                  {actionLabels.testimonials}
-                  <span className="lisa-action__soon">
-                    {isArabic ? 'قريبًا' : 'soon'}
-                  </span>
-                </button>
               </div>
             )}
 
@@ -585,49 +597,14 @@ export function LisaWelcome({
               </form>
             )}
           </div>
-
-          <div
-            className="lisa-controls"
-            role="group"
-            aria-label={isArabic ? 'إعدادات الصوت' : 'Audio controls'}
-          >
-            <button
-              type="button"
-              onClick={enableSound}
-              aria-label={soundEnabled ? audioEnabledLabel : audioOnLabel}
-              aria-pressed={soundEnabled}
-              className={soundEnabled ? 'is-selected' : ''}
-            >
-              <Volume2 aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={muteSound}
-              aria-label={audioOffLabel}
-              aria-pressed={!soundEnabled}
-              className={!soundEnabled ? 'is-selected' : ''}
-            >
-              <VolumeX aria-hidden="true" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            className="lisa-back"
-            onClick={goBack}
-            aria-label={backLabel}
-            title={backLabel}
-          >
-            <Undo2 aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="lisa-scroll-hint"
-            onClick={() => onNavigate('#phosphor-statement')}
-          >
-            <span>{isArabic ? 'تابع بالتمرير' : 'Keep exploring'}</span>
-            <ArrowDown aria-hidden="true" />
-          </button>
+          <AudioNavigationControls
+            locale={locale}
+            soundEnabled={soundEnabled}
+            onEnableSound={enableSound}
+            onMuteSound={muteSound}
+            onBack={goBack}
+            backLabel={backLabel}
+          />
         </>
       )}
     </div>
