@@ -8,7 +8,6 @@ import {
 import {
   computeCameraVectors,
   computeDiveCameraPose,
-  computeDomCropStyle,
   computeFocusPose,
   computeSlotSnapAngle,
   computeWalkOffset,
@@ -32,12 +31,7 @@ import {
   wrapShortAngle,
   type CameraPose,
 } from '../../utils/satinadeMath';
-import { SatinadeBagDrawer, type SatinadeBagItem } from './SatinadeBagDrawer';
 import { SatinadeCropThumb } from './SatinadeCropThumb';
-import {
-  SatinadeProductPage,
-  type SelectedPrintOptions,
-} from './SatinadeProductPage';
 import { AudioNavigationControls } from '../AudioNavigationControls';
 import type { AudioControlsHandle } from '../../utils/audioControls';
 import type { Locale } from '../../utils/i18n';
@@ -93,6 +87,16 @@ const _projCorners = [
 ];
 const _raycaster = new THREE.Raycaster();
 const _ndc = new THREE.Vector2();
+
+function openPrintLink(printIdx: number): void {
+  const href = SATINADE_PRINTS[printIdx]?.href;
+  if (!href) return;
+
+  const destination = document.createElement('a');
+  destination.href = href;
+  if (destination.protocol !== 'http:' && destination.protocol !== 'https:') return;
+  window.open(destination.href, '_blank', 'noopener,noreferrer');
+}
 
 function makeVerticalGradientTexture(stops: [number, string][]): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -223,10 +227,6 @@ export function SatinadeGallery({
   const rootRef = useRef<HTMLDivElement>(null);
   const galleryRef = useRef<HTMLElement>(null);
   const canvasMountRef = useRef<HTMLDivElement>(null);
-  const flyerHostRef = useRef<HTMLDivElement>(null);
-  const pageArtworkTargetRef = useRef<HTMLDivElement>(null);
-  const pageScrollRef = useRef<HTMLElement>(null);
-  const listCardArtRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
   // UI state
   const [introStarted, setIntroStarted] = useState(false);
@@ -241,31 +241,17 @@ export function SatinadeGallery({
     visible: false,
   });
 
-  const [activePrintId, setActivePrintId] = useState<number>(0);
-  const [pageOpen, setPageOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [artworkHidden, setArtworkHidden] = useState(false);
-  const [detailsVisible, setDetailsVisible] = useState(false);
+  const [hoveredListPrintId, setHoveredListPrintId] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [isSmallScreen, setIsSmallScreen] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia(SMALL_SCREEN_QUERY).matches : false
-  );
-
-  const [bagItems, setBagItems] = useState<SatinadeBagItem[]>([]);
-  const [freshBagKey, setFreshBagKey] = useState<string | null>(null);
 
   // Latest state refs for event handlers & Three.js render loop
   const activeRef = useRef(active);
   activeRef.current = active;
   const diveOpenRef = useRef(diveOpen);
   diveOpenRef.current = diveOpen;
-  const pageOpenRef = useRef(pageOpen);
-  pageOpenRef.current = pageOpen;
   const listOpenRef = useRef(listOpen);
   listOpenRef.current = listOpen;
-  const drawerOpenRef = useRef(drawerOpen);
-  drawerOpenRef.current = drawerOpen;
   const focusedRef = useRef<FocusTarget | null>(focusedPrint);
   focusedRef.current = focusedPrint;
   const onExitRef = useRef(onExitToPortfolio);
@@ -278,8 +264,6 @@ export function SatinadeGallery({
   const introStartPoseRef = useRef<{ th: number; r: number } | null>(null);
 
   const introTimerDoneRef = useRef(false);
-  const detailsTimerRef = useRef<number | null>(null);
-  const flyerAnimRef = useRef<Animation | null>(null);
   const lastPrintIdRef = useRef(0);
 
   // Three.js mutable refs
@@ -302,15 +286,6 @@ export function SatinadeGallery({
     stepBackToWalk: () => void;
   } | null>(null);
 
-  useEffect(() => {
-    const syncLayout = () => {
-      setIsSmallScreen(window.matchMedia(SMALL_SCREEN_QUERY).matches);
-    };
-    syncLayout();
-    window.addEventListener('resize', syncLayout, { passive: true });
-    return () => window.removeEventListener('resize', syncLayout);
-  }, []);
-
   // Expose zero-re-render imperative camera plunge handler for parent scroll rAF
   useEffect(() => {
     if (!diveHandleRef) return;
@@ -329,111 +304,6 @@ export function SatinadeGallery({
       diveHandleRef.current = null;
     };
   }, [diveHandleRef]);
-
-  // Helper to run slower 520ms flyer + reveal product page
-  const openProductPageFromSource = useCallback(
-    (
-      printIdx: number,
-      getSourceRect: () => DOMRect | { left: number; top: number; width: number; height: number } | null
-    ) => {
-      if (detailsTimerRef.current !== null) {
-        window.clearTimeout(detailsTimerRef.current);
-        detailsTimerRef.current = null;
-      }
-      if (flyerAnimRef.current) {
-        try {
-          flyerAnimRef.current.cancel();
-        } catch {
-          // Ignore
-        }
-        flyerAnimRef.current = null;
-      }
-
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      lastPrintIdRef.current = printIdx;
-      setActivePrintId(printIdx);
-      setListOpen(false);
-      setPageOpen(true);
-
-      const srcRect = getSourceRect();
-      if (reduced || !srcRect || srcRect.width <= 0 || srcRect.height <= 0) {
-        setArtworkHidden(false);
-        setDetailsVisible(true);
-        return;
-      }
-
-      setArtworkHidden(true);
-      setDetailsVisible(false);
-
-      // Delay details fade-in 1000ms after click
-      detailsTimerRef.current = window.setTimeout(() => {
-        setDetailsVisible(true);
-        detailsTimerRef.current = null;
-      }, 1000);
-
-      // Measure destination box next animation frame after page is visible
-      window.requestAnimationFrame(() => {
-        const dstEl = pageArtworkTargetRef.current;
-        const flyerHost = flyerHostRef.current;
-        if (!dstEl || !flyerHost) {
-          setArtworkHidden(false);
-          return;
-        }
-        const dstRect = dstEl.getBoundingClientRect();
-        if (dstRect.width <= 0 || dstRect.height <= 0) {
-          setArtworkHidden(false);
-          return;
-        }
-
-        const flyer = document.createElement('div');
-        const crop = computeDomCropStyle(printIdx, dstRect.width, dstRect.height);
-        flyer.style.position = 'fixed';
-        flyer.style.left = `${dstRect.left}px`;
-        flyer.style.top = `${dstRect.top}px`;
-        flyer.style.width = `${dstRect.width}px`;
-        flyer.style.height = `${dstRect.height}px`;
-        flyer.style.transformOrigin = 'top left';
-        flyer.style.backgroundImage = `url("${SATINADE_SHEET_URL}")`;
-        flyer.style.backgroundSize = crop.backgroundSize;
-        flyer.style.backgroundPosition = crop.backgroundPosition;
-        flyer.style.backgroundRepeat = crop.backgroundRepeat;
-        flyer.style.boxShadow =
-          '0 0 0 calc(10 * var(--w)) #B8893E, 0 calc(2 * var(--w)) calc(10 * var(--w)) calc(10 * var(--w)) rgba(0, 0, 0, 0.28)';
-        flyer.style.pointerEvents = 'none';
-        flyer.style.zIndex = '28';
-        flyerHost.appendChild(flyer);
-
-        const dx = srcRect.left - dstRect.left;
-        const dy = srcRect.top - dstRect.top;
-        const sx = srcRect.width / dstRect.width;
-        const sy = srcRect.height / dstRect.height;
-
-        const anim = flyer.animate(
-          [
-            { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
-            { transform: 'translate(0px, 0px) scale(1, 1)' },
-          ],
-          {
-            duration: 300,
-            easing: 'cubic-bezier(0.25, 0.75, 0.25, 1)',
-            fill: 'forwards',
-          }
-        );
-        flyerAnimRef.current = anim;
-
-        anim.finished
-          .then(() => {
-            flyer.remove();
-            setArtworkHidden(false);
-          })
-          .catch(() => {
-            flyer.remove();
-            setArtworkHidden(false);
-          });
-      });
-    },
-    []
-  );
 
   // Project inner portrait print corners without per-frame allocations
   const projectPrintScreenRect = useCallback((inst: PrintInstanceRef) => {
@@ -990,7 +860,7 @@ export function SatinadeGallery({
       const wp = computeWalkPose(engine.targetTh, engine.isPortraitSmall);
 
       // Pause kinetic loops whenever Haunted Hall portal is hidden or covered by a sheet
-      if ((!activeRef.current && !diveOpenRef.current) || pageOpenRef.current || listOpenRef.current) {
+      if ((!activeRef.current && !diveOpenRef.current) || listOpenRef.current) {
         engine.introCameraStartMs = null;
         engine.glide = null;
       } else if (engine.introCameraStartMs !== null) {
@@ -1172,8 +1042,7 @@ export function SatinadeGallery({
 
   const handleBackToRoom = useCallback(() => {
     setListOpen(false);
-    setPageOpen(false);
-    setDrawerOpen(false);
+    setHoveredListPrintId(null);
 
     const engine = threeRef.current;
     if (!engine) return;
@@ -1201,7 +1070,7 @@ export function SatinadeGallery({
 
     const handleWheel = (e: WheelEvent) => {
       if (!activeRef.current) return;
-      if (pageOpenRef.current || listOpenRef.current || drawerOpenRef.current) return;
+      if (listOpenRef.current) return;
 
       e.preventDefault();
       const engine = threeRef.current;
@@ -1229,11 +1098,7 @@ export function SatinadeGallery({
       if (!activeRef.current) return;
 
       if (e.key === 'Escape') {
-        if (drawerOpenRef.current) {
-          setDrawerOpen(false);
-          return;
-        }
-        if (pageOpenRef.current || listOpenRef.current) {
+        if (listOpenRef.current) {
           handleBackToRoom();
           return;
         }
@@ -1243,7 +1108,7 @@ export function SatinadeGallery({
         return;
       }
 
-      if (pageOpenRef.current || listOpenRef.current || drawerOpenRef.current) return;
+      if (listOpenRef.current) return;
 
       const engine = threeRef.current;
       if (!engine) return;
@@ -1318,7 +1183,7 @@ export function SatinadeGallery({
   }, []);
 
   const handleGalleryPointerDown = (e: React.PointerEvent<HTMLElement>) => {
-    if (!active || pageOpen || listOpen || drawerOpen) return;
+    if (!active || listOpen) return;
     const engine = threeRef.current;
     if (!engine) return;
 
@@ -1338,7 +1203,7 @@ export function SatinadeGallery({
   };
 
   const handleGalleryPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (!active || pageOpen || listOpen || drawerOpen) return;
+    if (!active || listOpen) return;
     const engine = threeRef.current;
     if (!engine) return;
 
@@ -1409,7 +1274,7 @@ export function SatinadeGallery({
       // Ignore
     }
 
-    if (wasMoved || pageOpen || listOpen || drawerOpen) return;
+    if (wasMoved || listOpen) return;
 
     const hit = raycastAtPoint(e.clientX, e.clientY);
     const engine = threeRef.current;
@@ -1428,7 +1293,7 @@ export function SatinadeGallery({
       Math.abs(wrapShortAngle(hit.th, focusedPrint.th) - focusedPrint.th) < 0.01;
 
     if (sameFocused) {
-      openProductPageFromSource(hit.printIdx, () => projectPrintScreenRect(hit));
+      openPrintLink(hit.printIdx);
     } else {
       engine.stepToFocus(hit);
     }
@@ -1451,57 +1316,19 @@ export function SatinadeGallery({
   };
 
   const handleOpenList = () => {
-    setPageOpen(false);
+    setHoveredListPrintId(null);
     setListOpen(true);
   };
 
-  const handleAddToBag = (print: SatinadePrint, options: SelectedPrintOptions) => {
-    const key = `${print.id}|${options.paper}|${options.size}|${options.signature}|${options.frame}`;
-    setBagItems((prev) => {
-      const existing = prev.find((item) => item.key === key);
-      if (existing) {
-        return prev.map((item) =>
-          item.key === key
-            ? { ...item, qty: Math.min(9, item.qty + options.qty) }
-            : item
-        );
-      }
-      return [
-        ...prev,
-        {
-          key,
-          print,
-          paper: options.paper,
-          size: options.size,
-          signature: options.signature,
-          frame: options.frame,
-          qty: options.qty,
-        },
-      ];
-    });
-    setFreshBagKey(key);
-    setDrawerOpen(true);
-    window.setTimeout(() => {
-      setFreshBagKey((cur) => (cur === key ? null : cur));
-    }, 1500);
+  const handleListPrintClick = (print: SatinadePrint) => {
+    if (print.href) {
+      openPrintLink(print.id);
+      return;
+    }
+    setHoveredListPrintId(print.id);
   };
 
-  const handleUpdateBagQty = (key: string, delta: number) => {
-    setBagItems((prev) =>
-      prev
-        .map((item) =>
-          item.key === key ? { ...item, qty: Math.min(9, item.qty + delta) } : item
-        )
-        .filter((item) => item.qty > 0)
-    );
-  };
-
-  const handleRemoveBagItem = (key: string) => {
-    setBagItems((prev) => prev.filter((item) => item.key !== key));
-  };
-
-  const currentPrint = SATINADE_PRINTS[activePrintId] ?? SATINADE_PRINTS[0];
-  const sheetOpen = pageOpen || listOpen;
+  const sheetOpen = listOpen;
 
   useEffect(() => {
     onSheetOpenChange?.(active && sheetOpen);
@@ -1510,9 +1337,8 @@ export function SatinadeGallery({
   useEffect(() => {
     if (!resetViewRef) return;
     resetViewRef.current = () => {
-      setPageOpen(false);
       setListOpen(false);
-      setDrawerOpen(false);
+      setHoveredListPrintId(null);
     };
     return () => {
       if (resetViewRef) resetViewRef.current = null;
@@ -1526,8 +1352,8 @@ export function SatinadeGallery({
       ref={rootRef}
       data-testid="satinade-silk-room"
       className={`satinade-root ${active ? 'is-room-entered' : ''} ${
-        pageOpen ? 'is-page-open' : ''
-      } ${listOpen ? 'is-list-open' : ''} ${introStarted ? 'is-intro-active' : ''}`}
+        listOpen ? 'is-list-open' : ''
+      } ${introStarted ? 'is-intro-active' : ''}`}
       style={{
         clipPath: clipPath && clipPath !== 'none' ? clipPath : undefined,
         pointerEvents: active ? 'auto' : 'none',
@@ -1614,20 +1440,11 @@ export function SatinadeGallery({
           </div>
 
           <div className="sat-toggle-group">
-            {bagItems.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(true)}
-                className="sat-bag-shortcut"
-              >
-                BAG ({bagItems.reduce((sum, item) => sum + item.qty, 0)})
-              </button>
-            )}
             <div className="sat-toggle" role="tablist" aria-label="View mode">
               <button
                 type="button"
                 role="tab"
-                aria-selected={!listOpen && !pageOpen}
+                aria-selected={!listOpen}
                 onClick={handleBackToRoom}
                 className={`sat-toggle-btn ${!listOpen ? 'is-active' : ''}`}
               >
@@ -1663,41 +1480,20 @@ export function SatinadeGallery({
         aria-hidden="true"
         className="sat-open-pill"
         style={{
-          opacity: pillPos.visible && !sheetOpen && !drawerOpen ? 1 : 0,
+          opacity: pillPos.visible && !sheetOpen ? 1 : 0,
           transform: `translate3d(${pillPos.x}px, ${pillPos.y}px, 0) translate(-50%, -50%)`,
         }}
       >
-        OPEN THE PRINT
+        {SATINADE_PRINTS[focusedPrint?.printIdx ?? -1]?.href
+          ? 'OPEN LINK'
+          : 'LINK COMING SOON'}
       </div>
-
-      {/* Print Product Page (#page) */}
-      <SatinadeProductPage
-        open={pageOpen}
-        print={currentPrint}
-        artworkHidden={artworkHidden}
-        detailsVisible={detailsVisible}
-        artworkTargetRef={pageArtworkTargetRef}
-        pageScrollRef={pageScrollRef}
-        bagCount={bagItems.reduce((sum, item) => sum + item.qty, 0)}
-        onOpenBag={() => setDrawerOpen(true)}
-        onAddToBag={handleAddToBag}
-        onSelectCollectionPrint={(id, cardEl) => {
-          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          pageScrollRef.current?.scrollTo({
-            top: 0,
-            behavior: reduced ? 'auto' : 'smooth',
-          });
-          openProductPageFromSource(id, () =>
-            cardEl ? cardEl.getBoundingClientRect() : null
-          );
-        }}
-        onBackToRoom={handleBackToRoom}
-      />
 
       {/* List view (#list) */}
       <section
         id="list"
         data-testid="satinade-list-view"
+        aria-label="Haunted Hall print collection"
         aria-hidden={!listOpen}
         className="sat-list"
         style={{
@@ -1708,60 +1504,57 @@ export function SatinadeGallery({
       >
         <div className="sat-list-header-row">
           <h2 className="sat-list-heading">HAUNTED HALL — ALL PRINTS</h2>
-          {bagItems.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="sat-bag-shortcut"
-            >
-              BAG ({bagItems.reduce((sum, item) => sum + item.qty, 0)})
-            </button>
-          )}
+          <span className="sat-list-count">
+            {String(SATINADE_PRINTS.length).padStart(2, '0')} / PRINTS
+          </span>
         </div>
         <div className="sat-list-grid">
-          {SATINADE_PRINTS.map((item) => (
+          {SATINADE_PRINTS.map((item, index) => (
             <button
               key={item.id}
               type="button"
-              className="sat-card"
-              onClick={() =>
-                openProductPageFromSource(item.id, () =>
-                  listCardArtRefs.current[item.id]?.getBoundingClientRect() ?? null
-                )
+              className="sat-list-row"
+              aria-label={
+                item.href
+                  ? `Open ${item.title} link`
+                  : `Preview ${item.title} by ${item.artist}; link coming soon`
               }
+              onPointerEnter={() => setHoveredListPrintId(item.id)}
+              onPointerLeave={() => setHoveredListPrintId(null)}
+              onFocus={() => setHoveredListPrintId(item.id)}
+              onBlur={() => setHoveredListPrintId(null)}
+              onClick={() => handleListPrintClick(item)}
             >
-              <SatinadeCropThumb
-                innerRef={{
-                  get current() {
-                    return listCardArtRefs.current[item.id] ?? null;
-                  },
-                  set current(node: HTMLDivElement | null) {
-                    listCardArtRefs.current[item.id] = node;
-                  },
-                } as React.RefObject<HTMLDivElement | null>}
-                printIdx={item.id}
-                className="sat-card-art"
-              />
-              <div className="sat-card-title">{item.title}</div>
-              <div className="sat-card-artist">{item.artist}</div>
-              <div className="sat-card-price">$ {item.price.toFixed(2)}</div>
+              <span className="sat-list-index">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <span className="sat-list-title">{item.title}</span>
+              <span className="sat-list-artist">{item.artist}</span>
+              <span className="sat-list-year">{item.year}</span>
+              <span className="sat-list-price">$ {item.price.toFixed(2)}</span>
+              <span className="sat-list-arrow" aria-hidden="true">
+                {item.href ? '↗' : ''}
+              </span>
             </button>
           ))}
         </div>
+        {hoveredListPrintId !== null && (
+          <div
+            key={hoveredListPrintId}
+            className="sat-list-preview"
+            aria-hidden="true"
+          >
+            <SatinadeCropThumb
+              printIdx={hoveredListPrintId}
+              className="sat-list-preview-art"
+            />
+            <span className="sat-list-preview-title">
+              {SATINADE_PRINTS[hoveredListPrintId]?.title}
+            </span>
+          </div>
+        )}
       </section>
 
-      {/* Bag Drawer (aside.drawer) */}
-      <SatinadeBagDrawer
-        open={drawerOpen}
-        items={bagItems}
-        freshItemKey={freshBagKey}
-        onClose={() => setDrawerOpen(false)}
-        onUpdateQty={handleUpdateBagQty}
-        onRemoveItem={handleRemoveBagItem}
-      />
-
-      {/* WAAPI Flyer mount point */}
-      <div ref={flyerHostRef} aria-hidden="true" />
     </div>
   );
 }
